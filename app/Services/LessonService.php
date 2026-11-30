@@ -258,4 +258,157 @@ final class LessonService
                 return ['ok' => false, 'error' => 'Tipo de ejercicio desconocido en #' . $position . '.'];
         }
     }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAdminLessons(?string $levelFilter = null): array
+    {
+        $cleanLevel = $levelFilter !== null ? strtoupper(trim($levelFilter)) : null;
+        $validLevel = ($cleanLevel !== null && in_array($cleanLevel, self::ALLOWED_LEVELS, true))
+            ? $cleanLevel
+            : null;
+
+        return $this->lessons->findAllForAdmin($validLevel);
+    }
+
+    /**
+     * @param array<string, mixed> $meta
+     * @return array{ok: bool, slug?: string, error?: string}
+     */
+    public function importLesson(
+        array $meta,
+        string $rawContentJson,
+        int $adminUserId,
+        ?string $cacheTopic = null
+    ): array {
+        $level = strtoupper(trim((string) ($meta['cefr_level'] ?? 'A1')));
+        if (!in_array($level, self::ALLOWED_LEVELS, true)) {
+            return ['ok' => false, 'error' => 'Nivel CEFR inválido.'];
+        }
+
+        $title = trim((string) ($meta['title'] ?? ''));
+        if (mb_strlen($title) < 3 || mb_strlen($title) > 150) {
+            return ['ok' => false, 'error' => 'El título debe tener entre 3 y 150 caracteres.'];
+        }
+
+        $summary = trim((string) ($meta['summary'] ?? ''));
+        if (mb_strlen($summary) < 5 || mb_strlen($summary) > 255) {
+            return ['ok' => false, 'error' => 'El resumen debe tener entre 5 y 255 caracteres.'];
+        }
+
+        $slugInput = trim((string) ($meta['slug'] ?? ''));
+        $slug = $this->slugify($slugInput !== '' ? $slugInput : ($level . '-' . $title));
+        if ($slug === '') {
+            return ['ok' => false, 'error' => 'No se pudo generar un slug válido.'];
+        }
+
+        $sortOrder = max(1, min(999, (int) ($meta['sort_order'] ?? 1)));
+        $isPublished = !empty($meta['is_published']);
+
+        $decoded = json_decode($rawContentJson, true);
+        if (!is_array($decoded)) {
+            return ['ok' => false, 'error' => 'El contenido JSON tiene errores de sintaxis.'];
+        }
+
+        // Accept either { theory, exercises } or { content: { theory, exercises } }
+        $content = isset($decoded['content']) && is_array($decoded['content'])
+            ? $decoded['content']
+            : $decoded;
+
+        $validation = $this->validateLessonContent($content);
+        if (!$validation['ok']) {
+            return $validation;
+        }
+
+        $encodedContent = json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        if (!is_string($encodedContent)) {
+            return ['ok' => false, 'error' => 'No se pudo serializar el contenido JSON.'];
+        }
+
+        $this->lessons->upsertFromImport(
+            $slug,
+            $level,
+            $title,
+            $summary,
+            $sortOrder,
+            $encodedContent,
+            $isPublished,
+            $adminUserId > 0 ? $adminUserId : null
+        );
+
+        $cleanTopic = $cacheTopic !== null ? trim($cacheTopic) : '';
+        if ($cleanTopic !== '') {
+            $cachePayload = json_encode([
+                'title' => $title,
+                'summary' => $summary,
+                'slug' => $slug,
+                'content' => $content,
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            if (is_string($cachePayload)) {
+                $hash = $this->buildAiPromptHash($level, $cleanTopic);
+                $this->lessons->saveAiCache($hash, $level, mb_substr($cleanTopic, 0, 150), $cachePayload);
+            }
+        }
+
+        return ['ok' => true, 'slug' => $slug];
+    }
+
+    /**
+     * @return array{ok: bool, cached: bool, data?: array<string, mixed>, error?: string}
+     */
+    public function checkAiCache(string $cefrLevel, string $topic): array
+    {
+        $level = strtoupper(trim($cefrLevel));
+        $cleanTopic = trim($topic);
+
+        if (!in_array($level, self::ALLOWED_LEVELS, true) || $cleanTopic === '') {
+            return ['ok' => false, 'cached' => false, 'error' => 'Nivel o tema inválido.'];
+        }
+
+        $hash = $this->buildAiPromptHash($level, $cleanTopic);
+        $cached = $this->lessons->findAiCacheByHash($hash);
+        if ($cached === null) {
+            return ['ok' => true, 'cached' => false];
+        }
+
+        $decoded = json_decode((string) $cached['generated_json'], true);
+        if (!is_array($decoded)) {
+            return ['ok' => true, 'cached' => false];
+        }
+
+        return [
+            'ok' => true,
+            'cached' => true,
+            'data' => $decoded,
+        ];
+    }
+
+    public function togglePublish(int $lessonId): bool
+    {
+        return $lessonId > 0 && $this->lessons->togglePublished($lessonId);
+    }
+
+    public function deleteLesson(int $lessonId): bool
+    {
+        return $lessonId > 0 && $this->lessons->deleteById($lessonId);
+    }
+
+    private function buildAiPromptHash(string $level, string $topic): string
+    {
+        $normalized = preg_replace('/\s+/', ' ', strtolower(trim($topic))) ?? strtolower(trim($topic));
+
+        return hash('sha256', $level . '|' . $normalized);
+    }
+
+    private function slugify(string $text): string
+    {
+        $lower = strtolower(trim($text));
+        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $lower);
+        $base = is_string($ascii) && $ascii !== '' ? $ascii : $lower;
+        $slug = preg_replace('/[^a-z0-9]+/', '-', $base) ?? '';
+
+        return mb_substr(trim($slug, '-'), 0, 120);
+    }
 }
