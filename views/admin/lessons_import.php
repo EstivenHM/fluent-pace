@@ -214,9 +214,9 @@ $levelContextJson = json_encode(
 
             <div class="fp-form-group" style="margin-bottom: 0;">
                 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem;">
-                    <label class="fp-label" for="imp-json" style="margin: 0;">Contenido JSON (`theory` + `exercises`)</label>
+                    <label class="fp-label" for="imp-json" style="margin: 0;">Contenido JSON (<code>theory</code> + exactamente 10 <code>exercises</code>)</label>
                     <div class="fp-actions" style="gap: 0.45rem;">
-                        <button type="button" class="fp-btn fp-btn-secondary fp-btn-sm" data-load-sample>Cargar plantilla</button>
+                        <button type="button" class="fp-btn fp-btn-secondary fp-btn-sm" data-load-sample>Cargar plantilla (10)</button>
                         <button type="button" class="fp-btn fp-btn-secondary fp-btn-sm" data-preview-json>Validar y previsualizar</button>
                     </div>
                 </div>

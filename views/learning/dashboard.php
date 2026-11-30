@@ -68,15 +68,22 @@ $levels = is_array($catalog['levels'] ?? null) ? $catalog['levels'] : [];
                             <?= View::e($levelGroup['description']) ?>
                         </p>
                     </div>
-                    <span class="fp-badge fp-badge-accent">
-                        <?= View::e($levelGroup['completed']) ?> / <?= View::e($levelGroup['total']) ?> completadas
-                    </span>
+                    <div class="fp-actions" style="align-items: center; gap: 0.5rem;">
+                        <span class="fp-badge fp-badge-accent">
+                            <?= View::e($levelGroup['completed']) ?> / <?= View::e($levelGroup['total']) ?> completadas
+                        </span>
+                        <?php if ($levelGroup['total'] > 0): ?>
+                            <a class="fp-btn fp-btn-secondary fp-btn-sm" href="<?= View::e(View::url('/levels/' . $levelGroup['code'])) ?>">
+                                Ver lista general &rarr;
+                            </a>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
                 <?php if ($levelGroup['lessons'] === []): ?>
                     <p class="fp-card-text">No hay lecciones disponibles en este nivel todavía.</p>
                 <?php else: ?>
-                    <div class="fp-grid fp-grid-2">
+                    <div class="fp-grid fp-grid-3">
                         <?php foreach ($levelGroup['lessons'] as $item): ?>
                             <?php
                             $isDone = !empty($item['is_completed']);
@@ -107,6 +114,17 @@ $levels = is_array($catalog['levels'] ?? null) ? $catalog['levels'] : [];
                             </article>
                         <?php endforeach; ?>
                     </div>
+
+                    <?php if (!empty($levelGroup['has_more'])): ?>
+                        <div class="fp-level-more">
+                            <span class="fp-pagination-info">
+                                Mostrando 3 de <?= View::e($levelGroup['total']) ?> clases del bloque <?= View::e($levelGroup['code']) ?>.
+                            </span>
+                            <a class="fp-btn fp-btn-secondary fp-btn-sm" href="<?= View::e(View::url('/levels/' . $levelGroup['code'])) ?>">
+                                Ver todas las clases de <?= View::e($levelGroup['code']) ?> (<?= View::e($levelGroup['total']) ?>) &rarr;
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 <?php endif; ?>
             </section>
         <?php endforeach; ?>

@@ -37,6 +37,67 @@ final class LessonRepository
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * @return array{total: int, completed: int}
+     */
+    public function getLevelProgressStats(int $userId, string $cefrLevel): array
+    {
+        $sql = 'SELECT
+                    COUNT(l.id) AS total_lessons,
+                    COALESCE(SUM(CASE WHEN p.is_completed = 1 THEN 1 ELSE 0 END), 0) AS completed_lessons
+                FROM lessons l
+                LEFT JOIN user_lesson_progress p
+                    ON p.lesson_id = l.id AND p.user_id = :user_id
+                WHERE l.is_published = 1
+                  AND l.cefr_level = :cefr_level';
+
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute([
+            'user_id' => $userId,
+            'cefr_level' => $cefrLevel,
+        ]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return [
+            'total' => (int) ($row['total_lessons'] ?? 0),
+            'completed' => (int) ($row['completed_lessons'] ?? 0),
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function findPublishedByLevelPaginated(int $userId, string $cefrLevel, int $limit, int $offset): array
+    {
+        $sql = 'SELECT
+                    l.id,
+                    l.slug,
+                    l.cefr_level,
+                    l.title,
+                    l.summary,
+                    l.sort_order,
+                    COALESCE(p.best_score, 0) AS best_score,
+                    COALESCE(p.attempts_count, 0) AS attempts_count,
+                    COALESCE(p.is_completed, 0) AS is_completed,
+                    p.last_practiced_at
+                FROM lessons l
+                LEFT JOIN user_lesson_progress p
+                    ON p.lesson_id = l.id AND p.user_id = :user_id
+                WHERE l.is_published = 1
+                  AND l.cefr_level = :cefr_level
+                ORDER BY l.sort_order ASC, l.id ASC
+                LIMIT :limit OFFSET :offset';
+
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->bindValue('user_id', $userId, PDO::PARAM_INT);
+        $stmt->bindValue('cefr_level', $cefrLevel, PDO::PARAM_STR);
+        $stmt->bindValue('limit', max(1, $limit), PDO::PARAM_INT);
+        $stmt->bindValue('offset', max(0, $offset), PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function findPublishedBySlug(string $slug): ?array
     {
         $sql = 'SELECT id, slug, cefr_level, title, summary, sort_order, content_json

@@ -5,13 +5,15 @@
     var STORAGE_API_KEY = 'fp_admin_ai_key';
     var STORAGE_GROQ_MODEL_KEY = 'fp_admin_groq_model';
     var DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
+    var REQUIRED_EXERCISES = 10;
 
     var SAMPLE_LESSON = {
         theory: {
             intro: 'Explicación breve y clara en español sobre el tema de la lección.',
             key_rules: [
                 'Regla clave 1 con ejemplo corto.',
-                'Regla clave 2 destacando excepciones comunes.'
+                'Regla clave 2 destacando excepciones comunes.',
+                'Regla clave 3 sobre uso cortés o contexto cotidiano.'
             ],
             examples: [
                 { en: 'Could you open the window, please?', es: '¿Podrías abrir la ventana, por favor?' },
@@ -49,6 +51,36 @@
                 mode: 'both',
                 phrase: 'Could you speak a little more slowly?',
                 translation: '¿Podrías hablar un poco más despacio?'
+            },
+            {
+                type: 'multiple_choice',
+                prompt: '¿Qué opción expresa permiso formal? ___ I come in?',
+                options: ['May', 'Must', 'Would'],
+                answer: 0,
+                explanation: 'May se emplea para pedir permiso de forma formal.'
+            },
+            {
+                type: 'fill_blanks',
+                sentence: '___ you help me carry these boxes, please?',
+                accepted_answers: ['Could', 'Would', 'Can'],
+                hint: 'petición cortés'
+            },
+            {
+                type: 'sentence_builder',
+                translation: '¿Podrías repetir la pregunta, por favor?',
+                tokens: ['Could', 'you', 'repeat', 'the', 'question,', 'please?']
+            },
+            {
+                type: 'flashcard',
+                word: 'request',
+                meaning: 'Petición, solicitud',
+                example: 'They sent a polite request by email.'
+            },
+            {
+                type: 'listening_speaking',
+                mode: 'both',
+                phrase: 'Would you mind closing the door?',
+                translation: '¿Te importaría cerrar la puerta?'
             }
         ]
     };
@@ -92,7 +124,7 @@
             '    ]',
             '  }',
             '}',
-            'Include 5 to 6 varied exercises covering all 5 types listed above.'
+            'Include EXACTLY ' + REQUIRED_EXERCISES + ' varied exercises in the "exercises" array covering all 5 types listed above (2 of each type: multiple_choice, fill_blanks, sentence_builder, flashcard, listening_speaking), progressing from easier to more challenging.'
         ].join('\n');
     }
 
@@ -280,9 +312,19 @@
             return false;
         }
 
+        var isValidCount = exercises.length === REQUIRED_EXERCISES;
         var heading = document.createElement('strong');
-        heading.textContent = 'Vista previa válida (' + exercises.length + ' ejercicios)';
+        heading.textContent = isValidCount
+            ? 'Vista previa válida (' + exercises.length + ' ejercicios)'
+            : 'Cantidad inválida (' + exercises.length + ' de ' + REQUIRED_EXERCISES + ' ejercicios requeridos)';
         previewBox.appendChild(heading);
+
+        if (!isValidCount) {
+            var countWarn = document.createElement('p');
+            countWarn.style.margin = '0.35rem 0 0';
+            countWarn.textContent = 'Las nuevas lecciones deben tener exactamente ' + REQUIRED_EXERCISES + ' ejercicios antes de guardar en MySQL.';
+            previewBox.appendChild(countWarn);
+        }
 
         var intro = document.createElement('p');
         intro.className = 'fp-card-text';
@@ -302,7 +344,7 @@
         });
 
         previewBox.appendChild(list);
-        return true;
+        return isValidCount;
     }
 
     function initAdminImporter() {
@@ -611,7 +653,11 @@
                     }
                     var resolvedTopic = topic || generated.title || (level + ' auto lesson');
                     applyGeneratedLesson(generated, level, resolvedTopic);
-                    aiStatus.textContent = '¡Clase generada! Revisa la vista previa abajo y pulsa "Confirmar y guardar lección en MySQL".';
+                    var generatedContent = (generated && generated.content && typeof generated.content === 'object') ? generated.content : generated;
+                    var generatedCount = (generatedContent && Array.isArray(generatedContent.exercises)) ? generatedContent.exercises.length : 0;
+                    aiStatus.textContent = generatedCount === REQUIRED_EXERCISES
+                        ? '¡Clase generada con ' + REQUIRED_EXERCISES + ' ejercicios! Revisa la vista previa abajo y pulsa "Confirmar y guardar lección en MySQL".'
+                        : 'La IA generó ' + generatedCount + ' ejercicios en lugar de ' + REQUIRED_EXERCISES + '. Vuelve a generar o ajusta el JSON antes de guardar.';
                     if (previewBox) {
                         previewBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }

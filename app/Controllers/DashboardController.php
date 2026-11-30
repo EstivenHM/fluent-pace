@@ -38,4 +38,26 @@ final class DashboardController
             'streak' => $streak,
         ]);
     }
+
+    public function showLevel(Request $request, string $level): void
+    {
+        $userId = (int) Session::userId();
+        $rawPage = $request->query('page');
+        $page = is_string($rawPage) && ctype_digit($rawPage)
+            ? max(1, (int) $rawPage)
+            : 1;
+
+        $levelCatalog = $this->lessonService->getLevelCatalog($userId, $level, $page);
+        if ($levelCatalog === null) {
+            View::render('errors/404', [
+                'pageTitle' => 'Nivel no encontrado',
+            ], 'layouts/main', 404);
+            return;
+        }
+
+        View::render('learning/level_lessons', [
+            'pageTitle' => 'Clases ' . $levelCatalog['code'] . ' — ' . $levelCatalog['name'],
+            'levelCatalog' => $levelCatalog,
+        ]);
+    }
 }

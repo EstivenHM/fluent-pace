@@ -224,6 +224,84 @@ a:hover {
     width: 100%;
 }
 
+.fp-btn.is-disabled {
+    opacity: 0.5;
+    pointer-events: none;
+    cursor: default;
+}
+
+/* Pagination */
+.fp-pagination {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding-top: 0.25rem;
+}
+
+.fp-pagination-info {
+    color: var(--fp-text-muted);
+    font-size: 0.86rem;
+}
+
+.fp-pagination-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.fp-pagination-ellipsis {
+    padding: 0 0.3rem;
+    color: var(--fp-text-muted);
+    font-weight: 600;
+}
+
+.fp-level-more {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 0.15rem;
+}
+
+/* General Lesson List (Level View) */
+.fp-lesson-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--fp-border);
+}
+
+.fp-lesson-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--fp-border);
+}
+
+.fp-lesson-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.fp-lesson-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.fp-lesson-row-title {
+    margin: 0.15rem 0 0;
+    font-size: 1.02rem;
+    line-height: 1.35;
+}
+
+.fp-lesson-row-action {
+    flex-shrink: 0;
+}
+
 /* Alerts / Flash Messages */
 .fp-alerts {
     display: flex;
@@ -568,6 +646,20 @@ a:hover {
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
+    }
+
+    .fp-pagination,
+    .fp-level-more {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .fp-lesson-row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
     }
 
     .fp-grid-2 {
