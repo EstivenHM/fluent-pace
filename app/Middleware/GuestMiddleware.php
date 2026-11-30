@@ -16,7 +16,7 @@ final class GuestMiddleware
             return true;
         }
 
-        Response::redirect('/profile');
+        Response::redirect('/dashboard');
 
         return false;
     }

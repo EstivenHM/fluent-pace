@@ -47,7 +47,7 @@ final class AuthController
         }
 
         Session::flash('success', '¡Bienvenido de nuevo!');
-        Response::redirect('/profile');
+        Response::redirect('/dashboard');
     }
 
     public function showRegister(Request $request): void
@@ -90,7 +90,7 @@ final class AuthController
         }
 
         Session::flash('success', '¡Cuenta creada! Bienvenido a Fluent Pace.');
-        Response::redirect('/profile');
+        Response::redirect('/dashboard');
     }
 
     public function logout(Request $request): void

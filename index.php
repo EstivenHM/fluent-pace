@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
+use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
+use App\Controllers\LessonController;
 use App\Controllers\ProfileController;
 use App\Core\Autoloader;
 use App\Core\Database;
@@ -62,5 +64,9 @@ $router->get('/profile', [ProfileController::class, 'index'], [AuthMiddleware::c
 $router->post('/profile/update', [ProfileController::class, 'updatePreferences'], [AuthMiddleware::class]);
 $router->post('/profile/password', [ProfileController::class, 'updatePassword'], [AuthMiddleware::class]);
 $router->post('/profile/delete', [ProfileController::class, 'deleteAccount'], [AuthMiddleware::class]);
+
+$router->get('/dashboard', [DashboardController::class, 'index'], [AuthMiddleware::class]);
+$router->get('/lessons/{slug}', [LessonController::class, 'show'], [AuthMiddleware::class]);
+$router->post('/api/lessons/{id}/complete', [LessonController::class, 'complete'], [AuthMiddleware::class]);
 
 $router->dispatch($request);
