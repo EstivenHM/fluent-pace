@@ -3,6 +3,8 @@
 
     var STORAGE_PROVIDER_KEY = 'fp_admin_ai_provider';
     var STORAGE_API_KEY = 'fp_admin_ai_key';
+    var STORAGE_GROQ_MODEL_KEY = 'fp_admin_groq_model';
+    var DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
 
     var SAMPLE_LESSON = {
         theory: {
@@ -51,10 +53,24 @@
         ]
     };
 
-    function buildAiPrompt(level, topic) {
+    function buildAiPrompt(level, topic, existingTitles) {
+        var topicInstruction;
+        if (topic) {
+            topicInstruction = 'Topic: "' + topic + '".';
+        } else {
+            var avoidList = Array.isArray(existingTitles) && existingTitles.length > 0
+                ? 'Existing lessons in this level (DO NOT repeat these topics): ' + existingTitles.join('; ') + '.'
+                : 'No lessons exist in this level yet; start with a foundational topic.';
+            topicInstruction = [
+                'The administrator did not specify a topic.',
+                'Choose the next logical, essential CEFR level ' + level + ' grammar or practical vocabulary topic for Spanish-speaking learners.',
+                avoidList
+            ].join(' ');
+        }
+
         return [
             'You are an expert English teacher creating a CEFR level ' + level + ' lesson for Spanish speakers.',
-            'Topic: "' + topic + '".',
+            topicInstruction,
             'Return ONLY valid JSON (no markdown fences) with this exact structure:',
             '{',
             '  "title": "Short Spanish lesson title (max 80 chars)",',
@@ -80,6 +96,45 @@
         ].join('\n');
     }
 
+    function normalizeCompare(text) {
+        return String(text || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim();
+    }
+
+    function toSlug(text) {
+        return normalizeCompare(text).replace(/\s+/g, '-');
+    }
+
+    function findExistingLessonMatch(levelContext, level, candidate) {
+        var normCandidate = normalizeCompare(candidate);
+        var slugCandidate = toSlug(candidate);
+        if (!normCandidate) {
+            return null;
+        }
+
+        var info = levelContext[level] || { existing_titles: [], existing_slugs: [] };
+        var titles = Array.isArray(info.existing_titles) ? info.existing_titles : [];
+        var slugs = Array.isArray(info.existing_slugs) ? info.existing_slugs : [];
+
+        for (var i = 0; i < titles.length; i++) {
+            if (normalizeCompare(titles[i]) === normCandidate) {
+                return titles[i];
+            }
+        }
+
+        for (var j = 0; j < slugs.length; j++) {
+            if (slugs[j] === slugCandidate || slugs[j] === (level.toLowerCase() + '-' + slugCandidate)) {
+                return titles[j] || slugs[j];
+            }
+        }
+
+        return null;
+    }
+
     function stripJsonFences(text) {
         return String(text || '')
             .trim()
@@ -90,7 +145,7 @@
     }
 
     async function callGemini(apiKey, prompt) {
-        var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='
+        var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key='
             + encodeURIComponent(apiKey);
 
         var response = await fetch(endpoint, {
@@ -128,7 +183,36 @@
         return JSON.parse(stripJsonFences(text));
     }
 
-    async function callGroq(apiKey, prompt) {
+    async function fetchGroqModels(apiKey) {
+        var response = await fetch('https://api.groq.com/openai/v1/models', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + apiKey
+            }
+        });
+
+        var payload = await response.json();
+        if (!response.ok) {
+            var errMsg = (payload && payload.error && payload.error.message)
+                ? payload.error.message
+                : 'Error al consultar modelos de Groq (' + response.status + ')';
+            throw new Error(errMsg);
+        }
+
+        var items = (payload && Array.isArray(payload.data)) ? payload.data : [];
+        return items
+            .map(function (item) { return item && item.id ? String(item.id) : ''; })
+            .filter(function (id) {
+                if (!id) {
+                    return false;
+                }
+                return !/(whisper|tts|playai|audio|speech|transcrib)/i.test(id);
+            })
+            .sort();
+    }
+
+    async function callGroq(apiKey, prompt, modelId) {
+        var selectedModel = (modelId && String(modelId).trim()) ? String(modelId).trim() : DEFAULT_GROQ_MODEL;
         var response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -136,7 +220,7 @@
                 'Authorization': 'Bearer ' + apiKey
             },
             body: JSON.stringify({
-                model: 'llama-3.3-70b-versatile',
+                model: selectedModel,
                 response_format: { type: 'json_object' },
                 temperature: 0.4,
                 messages: [
@@ -233,12 +317,18 @@
         var saveKeyBtn = root.querySelector('[data-ai-save-key]');
         var clearKeyBtn = root.querySelector('[data-ai-clear-key]');
         var keyStatus = root.querySelector('[data-ai-key-status]');
+        var groqModelWrap = root.querySelector('[data-groq-model-wrap]');
+        var groqModelSelect = root.querySelector('[data-groq-model]');
+        var groqLoadModelsBtn = root.querySelector('[data-groq-load-models]');
+        var groqModelStatus = root.querySelector('[data-groq-model-status]');
         var aiLevel = root.querySelector('[data-ai-level]');
+        var aiLevelHint = root.querySelector('[data-ai-level-hint]');
         var aiTopic = root.querySelector('[data-ai-topic]');
         var aiGenerateBtn = root.querySelector('[data-ai-generate]');
         var aiStatus = root.querySelector('[data-ai-status]');
 
         var importLevel = root.querySelector('[data-import-level]');
+        var importOrder = root.querySelector('#imp-order');
         var importTitle = root.querySelector('[data-import-title]');
         var importSlug = root.querySelector('[data-import-slug]');
         var importSummary = root.querySelector('[data-import-summary]');
@@ -247,6 +337,116 @@
         var loadSampleBtn = root.querySelector('[data-load-sample]');
         var previewBtn = root.querySelector('[data-preview-json]');
         var previewBox = root.querySelector('[data-json-preview]');
+
+        var levelContext = {};
+        var levelContextNode = document.getElementById('fp-admin-level-context');
+        if (levelContextNode) {
+            try {
+                levelContext = JSON.parse(levelContextNode.textContent || '{}');
+            } catch (err) {
+                levelContext = {};
+            }
+        }
+
+        function syncLevelHints(level) {
+            var info = levelContext[level] || { next_order: 1, count: 0, existing_titles: [] };
+            if (aiLevelHint) {
+                aiLevelHint.textContent = 'Clases actuales en ' + level + ': ' + info.count + ' · Siguiente orden sugerido: #' + info.next_order;
+            }
+            if (importOrder) {
+                importOrder.value = String(info.next_order || 1);
+            }
+        }
+
+        if (aiLevel) {
+            syncLevelHints(aiLevel.value);
+            aiLevel.addEventListener('change', function () {
+                syncLevelHints(aiLevel.value);
+                if (importLevel) {
+                    importLevel.value = aiLevel.value;
+                }
+            });
+        }
+
+        function toggleGroqModelVisibility() {
+            if (!groqModelWrap || !providerSelect) {
+                return;
+            }
+            groqModelWrap.hidden = providerSelect.value !== 'groq';
+        }
+
+        function populateGroqModels(modelIds) {
+            if (!groqModelSelect) {
+                return;
+            }
+            var list = Array.isArray(modelIds) && modelIds.length > 0 ? modelIds : [DEFAULT_GROQ_MODEL];
+            var savedModel = '';
+            try {
+                savedModel = localStorage.getItem(STORAGE_GROQ_MODEL_KEY) || '';
+            } catch (err) {
+                savedModel = '';
+            }
+
+            groqModelSelect.textContent = '';
+            list.forEach(function (id) {
+                var option = document.createElement('option');
+                option.value = id;
+                option.textContent = id;
+                groqModelSelect.appendChild(option);
+            });
+
+            if (savedModel && list.indexOf(savedModel) !== -1) {
+                groqModelSelect.value = savedModel;
+            } else if (list.indexOf(DEFAULT_GROQ_MODEL) !== -1) {
+                groqModelSelect.value = DEFAULT_GROQ_MODEL;
+            } else {
+                groqModelSelect.value = list[0];
+            }
+        }
+
+        async function loadGroqModels(silentIfMissingKey) {
+            if (!providerSelect || providerSelect.value !== 'groq') {
+                return;
+            }
+            var apiKey = (keyInput.value || '').trim();
+            if (!apiKey) {
+                if (!silentIfMissingKey && groqModelStatus) {
+                    groqModelStatus.textContent = 'Pega tu API Key de Groq arriba antes de cargar modelos.';
+                }
+                return;
+            }
+
+            if (groqLoadModelsBtn) {
+                groqLoadModelsBtn.disabled = true;
+            }
+            if (groqModelStatus) {
+                groqModelStatus.textContent = 'Cargando modelos disponibles desde Groq...';
+            }
+
+            try {
+                var models = await fetchGroqModels(apiKey);
+                if (models.length === 0) {
+                    populateGroqModels([DEFAULT_GROQ_MODEL]);
+                    if (groqModelStatus) {
+                        groqModelStatus.textContent = 'No se encontraron modelos de texto; usando respaldo ' + DEFAULT_GROQ_MODEL + '.';
+                    }
+                    return;
+                }
+                populateGroqModels(models);
+                if (groqModelStatus) {
+                    groqModelStatus.textContent = models.length + ' modelos cargados desde Groq.';
+                }
+            } catch (err) {
+                populateGroqModels([DEFAULT_GROQ_MODEL]);
+                if (groqModelStatus) {
+                    groqModelStatus.textContent = (err.message || 'No se pudieron cargar modelos.') + ' Usando respaldo: ' + DEFAULT_GROQ_MODEL + '.';
+                }
+            } finally {
+                if (groqLoadModelsBtn) {
+                    groqLoadModelsBtn.disabled = false;
+                }
+            }
+        }
 
         try {
             var savedProvider = localStorage.getItem(STORAGE_PROVIDER_KEY);
@@ -264,6 +464,36 @@
             // Ignore localStorage restrictions
         }
 
+        toggleGroqModelVisibility();
+        if (providerSelect && providerSelect.value === 'groq' && keyInput && (keyInput.value || '').trim() !== '') {
+            loadGroqModels(true);
+        }
+
+        if (providerSelect) {
+            providerSelect.addEventListener('change', function () {
+                toggleGroqModelVisibility();
+                if (providerSelect.value === 'groq') {
+                    loadGroqModels(true);
+                }
+            });
+        }
+
+        if (groqModelSelect) {
+            groqModelSelect.addEventListener('change', function () {
+                try {
+                    localStorage.setItem(STORAGE_GROQ_MODEL_KEY, groqModelSelect.value);
+                } catch (err) {
+                    // Ignore
+                }
+            });
+        }
+
+        if (groqLoadModelsBtn) {
+            groqLoadModelsBtn.addEventListener('click', function () {
+                loadGroqModels(false);
+            });
+        }
+
         if (saveKeyBtn) {
             saveKeyBtn.addEventListener('click', function () {
                 var keyVal = (keyInput.value || '').trim();
@@ -278,6 +508,9 @@
                 } catch (err) {
                     keyStatus.textContent = 'No se pudo acceder a localStorage.';
                 }
+                if (providerSelect && providerSelect.value === 'groq') {
+                    loadGroqModels(false);
+                }
             });
         }
 
@@ -287,9 +520,11 @@
                 try {
                     localStorage.removeItem(STORAGE_API_KEY);
                     localStorage.removeItem(STORAGE_PROVIDER_KEY);
+                    localStorage.removeItem(STORAGE_GROQ_MODEL_KEY);
                 } catch (err) {
                     // Ignore
                 }
+                populateGroqModels([DEFAULT_GROQ_MODEL]);
                 keyStatus.textContent = 'Clave eliminada del navegador.';
             });
         }
@@ -300,6 +535,7 @@
             if (importLevel) {
                 importLevel.value = level;
             }
+            syncLevelHints(level);
             if (data.title && importTitle) {
                 importTitle.value = data.title;
             }
@@ -321,48 +557,84 @@
         if (aiGenerateBtn) {
             aiGenerateBtn.addEventListener('click', async function () {
                 var level = aiLevel ? aiLevel.value : 'A1';
-                var topic = aiTopic ? (aiTopic.value || '').trim() : '';
+                var topicFromAi = aiTopic ? (aiTopic.value || '').trim() : '';
+                var topicFromTitle = importTitle ? (importTitle.value || '').trim() : '';
+                var topic = topicFromAi || topicFromTitle;
+                var levelInfo = levelContext[level] || { existing_titles: [], existing_slugs: [] };
 
-                if (!topic) {
-                    aiStatus.textContent = 'Escribe un tema para la lección.';
-                    aiTopic.focus();
-                    return;
+                if (topic) {
+                    var existingMatch = findExistingLessonMatch(levelContext, level, topic);
+                    if (existingMatch) {
+                        aiStatus.textContent = 'Ya existe una lección con ese título en ' + level + ' ("' + existingMatch + '"). Usa otro título o déjalo vacío para generar una nueva automáticamente.';
+                        return;
+                    }
                 }
 
                 aiGenerateBtn.disabled = true;
-                aiStatus.textContent = 'Verificando caché en MySQL...';
 
                 try {
-                    var cacheResp = await window.FluentPace.apiPost(cacheCheckUrl, {
-                        cefr_level: level,
-                        topic: topic
-                    });
+                    if (topic) {
+                        aiStatus.textContent = 'Verificando caché en MySQL...';
+                        var cacheResp = await window.FluentPace.apiPost(cacheCheckUrl, {
+                            cefr_level: level,
+                            topic: topic
+                        });
 
-                    if (cacheResp && cacheResp.cached && cacheResp.data) {
-                        applyGeneratedLesson(cacheResp.data, level, topic);
-                        aiStatus.textContent = 'Lección recuperada desde caché sin gastar cuota de IA. Revisa y guarda abajo.';
-                        return;
+                        if (cacheResp && cacheResp.cached && cacheResp.data) {
+                            applyGeneratedLesson(cacheResp.data, level, topic);
+                            aiStatus.textContent = 'Lección recuperada desde caché sin gastar cuota de IA. Revisa y guarda abajo.';
+                            if (previewBox) {
+                                previewBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                            }
+                            return;
+                        }
                     }
 
                     var apiKey = (keyInput.value || '').trim();
                     if (!apiKey) {
-                        throw new Error('Ingresa tu API Key gratuita de Gemini o Groq para generar la lección.');
+                        throw new Error('Ingresa tu API Key gratuita de Gemini o Groq arriba y pulsa Guardar.');
                     }
 
                     var provider = providerSelect ? providerSelect.value : 'gemini';
-                    aiStatus.textContent = 'Generando lección con ' + (provider === 'groq' ? 'Groq' : 'Gemini') + ' desde tu navegador...';
+                    aiStatus.textContent = topic
+                        ? 'Generando clase para "' + topic + '" con ' + (provider === 'groq' ? 'Groq' : 'Gemini') + '...'
+                        : 'Eligiendo el siguiente tema ' + level + ' y generando lección automática...';
 
-                    var prompt = buildAiPrompt(level, topic);
+                    var prompt = buildAiPrompt(level, topic, levelInfo.existing_titles);
+                    var selectedGroqModel = groqModelSelect ? groqModelSelect.value : DEFAULT_GROQ_MODEL;
                     var generated = provider === 'groq'
-                        ? await callGroq(apiKey, prompt)
+                        ? await callGroq(apiKey, prompt, selectedGroqModel)
                         : await callGemini(apiKey, prompt);
 
-                    applyGeneratedLesson(generated, level, topic);
-                    aiStatus.textContent = 'Vista previa lista abajo. Revisa el contenido y pulsa "Confirmar y guardar".';
+                    if (topic && !generated.title) {
+                        generated.title = topic;
+                    }
+                    var resolvedTopic = topic || generated.title || (level + ' auto lesson');
+                    applyGeneratedLesson(generated, level, resolvedTopic);
+                    aiStatus.textContent = '¡Clase generada! Revisa la vista previa abajo y pulsa "Confirmar y guardar lección en MySQL".';
+                    if (previewBox) {
+                        previewBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
                 } catch (err) {
                     aiStatus.textContent = err.message || 'Error al generar la lección.';
                 } finally {
                     aiGenerateBtn.disabled = false;
+                }
+            });
+        }
+
+        var importForm = root.querySelector('[data-import-form]');
+        if (importForm) {
+            importForm.addEventListener('submit', function (event) {
+                var hasJson = importJson && (importJson.value || '').trim() !== '';
+                if (!hasJson) {
+                    event.preventDefault();
+                    if (aiStatus) {
+                        aiStatus.textContent = 'Primero pulsa "Generar lección automáticamente" (o pega un JSON abajo) antes de guardar.';
+                    }
+                    if (aiGenerateBtn) {
+                        aiGenerateBtn.focus();
+                    }
                 }
             });
         }

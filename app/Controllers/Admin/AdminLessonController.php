@@ -47,6 +47,7 @@ final class AdminLessonController
         View::render('admin/lessons_import', [
             'pageTitle' => 'Importar o Generar Lección',
             'levels' => LessonService::ALLOWED_LEVELS,
+            'levelContext' => $this->lessonService->getLevelPlanningContext(),
             'old' => is_array($old) ? $old : [],
             'extraJs' => ['js/admin.js'],
         ], 'layouts/admin');
