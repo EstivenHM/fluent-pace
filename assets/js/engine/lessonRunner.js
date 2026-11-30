@@ -81,7 +81,16 @@
             flashcards: []
         };
 
+        function cleanupActiveMedia() {
+            if (typeof window.FluentPaceEngine.cleanupSpeech === 'function') {
+                window.FluentPaceEngine.cleanupSpeech();
+            }
+        }
+
         function showSection(sectionName) {
+            if (sectionName !== 'practice') {
+                cleanupActiveMedia();
+            }
             theorySection.hidden = sectionName !== 'theory';
             practiceSection.hidden = sectionName !== 'practice';
             summarySection.hidden = sectionName !== 'summary';
@@ -141,6 +150,8 @@
         }
 
         function renderCurrentExercise() {
+            cleanupActiveMedia();
+
             if (state.index >= exercises.length) {
                 finishLesson();
                 return;
