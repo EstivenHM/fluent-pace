@@ -273,6 +273,40 @@ final class LessonService
     }
 
     /**
+     * @return array<string, array{next_order: int, count: int, existing_titles: array<int, string>, existing_slugs: array<int, string>}>
+     */
+    public function getLevelPlanningContext(): array
+    {
+        $context = [];
+        foreach (self::ALLOWED_LEVELS as $level) {
+            $context[$level] = [
+                'next_order' => 1,
+                'count' => 0,
+                'existing_titles' => [],
+                'existing_slugs' => [],
+            ];
+        }
+
+        $rows = $this->lessons->findAllForAdmin(null);
+        foreach ($rows as $row) {
+            $level = (string) ($row['cefr_level'] ?? 'A1');
+            if (!isset($context[$level])) {
+                continue;
+            }
+
+            $context[$level]['count']++;
+            $context[$level]['existing_titles'][] = (string) ($row['title'] ?? '');
+            $context[$level]['existing_slugs'][] = (string) ($row['slug'] ?? '');
+            $order = (int) ($row['sort_order'] ?? 0);
+            if ($order >= $context[$level]['next_order']) {
+                $context[$level]['next_order'] = $order + 1;
+            }
+        }
+
+        return $context;
+    }
+
+    /**
      * @param array<string, mixed> $meta
      * @return array{ok: bool, slug?: string, error?: string}
      */

@@ -9,6 +9,11 @@ $oldValues = is_array($old ?? null) ? $old : [];
 $availableLevels = is_array($levels ?? null) ? $levels : ['A1', 'A2', 'B1', 'B2'];
 $selectedLevel = (string) ($oldValues['cefr_level'] ?? 'A1');
 $isPublishedChecked = !array_key_exists('is_published', $oldValues) || !empty($oldValues['is_published']);
+$levelContextMap = is_array($levelContext ?? null) ? $levelContext : [];
+$levelContextJson = json_encode(
+    $levelContextMap,
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+);
 ?>
 <div class="fp-stack" data-admin-importer data-cache-check-url="<?= View::e(View::url('/admin/lessons/cache-check')) ?>">
     <section class="fp-card fp-profile-header">
@@ -44,7 +49,7 @@ $isPublishedChecked = !array_key_exists('is_published', $oldValues) || !empty($o
                 <label class="fp-label" for="ai-provider">Proveedor gratuito</label>
                 <select class="fp-select" id="ai-provider" data-ai-provider>
                     <option value="gemini">Google Gemini API (Free Tier)</option>
-                    <option value="groq">Groq API (Llama 3.3 Free Tier)</option>
+                    <option value="groq">Groq API (Free Tier)</option>
                 </select>
             </div>
 
@@ -66,6 +71,19 @@ $isPublishedChecked = !array_key_exists('is_published', $oldValues) || !empty($o
             </div>
         </div>
 
+        <div class="fp-form-group" style="margin-bottom: 0;" data-groq-model-wrap hidden>
+            <label class="fp-label" for="ai-groq-model">Modelo de Groq</label>
+            <div class="fp-actions" style="flex-wrap: nowrap;">
+                <select class="fp-select" id="ai-groq-model" data-groq-model>
+                    <option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option>
+                </select>
+                <button type="button" class="fp-btn fp-btn-secondary fp-btn-sm" data-groq-load-models>
+                    Cargar modelos
+                </button>
+            </div>
+            <span class="fp-help-text" data-groq-model-status>Se cargan dinámicamente desde la API de Groq con tu clave.</span>
+        </div>
+
         <div class="fp-grid fp-grid-2" style="align-items: end;">
             <div class="fp-form-group" style="margin-bottom: 0;">
                 <label class="fp-label" for="ai-level">Nivel CEFR</label>
@@ -76,23 +94,25 @@ $isPublishedChecked = !array_key_exists('is_published', $oldValues) || !empty($o
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <span class="fp-help-text" data-ai-level-hint></span>
             </div>
 
             <div class="fp-form-group" style="margin-bottom: 0;">
-                <label class="fp-label" for="ai-topic">Tema de la lección</label>
+                <label class="fp-label" for="ai-topic">Título o tema deseado (opcional)</label>
                 <input
                     class="fp-input"
                     type="text"
                     id="ai-topic"
                     data-ai-topic
-                    placeholder="Ej. Modal verbs can and could for polite requests"
+                    placeholder="Déjalo vacío para generar una clase nueva automáticamente"
                 >
+                <span class="fp-help-text">Si escribes un título, validaremos que no exista antes de generar la clase.</span>
             </div>
         </div>
 
         <div class="fp-actions" style="align-items: center;">
             <button type="button" class="fp-btn fp-btn-primary" data-ai-generate>
-                Generar lección
+                Generar lección automáticamente
             </button>
             <span class="fp-help-text" style="margin: 0;" data-ai-status></span>
         </div>
@@ -217,3 +237,5 @@ $isPublishedChecked = !array_key_exists('is_published', $oldValues) || !empty($o
         </form>
     </section>
 </div>
+
+<script type="application/json" id="fp-admin-level-context"><?= $levelContextJson ?: '{}' ?></script>

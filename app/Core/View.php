@@ -34,7 +34,21 @@ final class View
 
     public static function asset(string $path): string
     {
-        return self::url('assets/' . ltrim($path, '/'));
+        $cleanPath = ltrim($path, '/');
+        $url = self::url('assets/' . $cleanPath);
+
+        if (defined('ROOT_PATH')) {
+            $diskPath = ROOT_PATH . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR
+                . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $cleanPath);
+            if (is_file($diskPath)) {
+                $mtime = filemtime($diskPath);
+                if ($mtime !== false) {
+                    return $url . '?v=' . $mtime;
+                }
+            }
+        }
+
+        return $url;
     }
 
     public static function render(
