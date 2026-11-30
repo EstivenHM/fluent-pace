@@ -29,6 +29,9 @@
         dictBtn.textContent = 'Ver fonética y audio';
         dictBtn.addEventListener('click', function (event) {
             event.stopPropagation();
+            if (window.FluentPaceDictionary && typeof window.FluentPaceDictionary.open === 'function') {
+                window.FluentPaceDictionary.open(String(exercise.word || ''));
+            }
         });
 
         var tapHint = document.createElement('p');
@@ -113,7 +116,12 @@
             });
         }
 
-        card.addEventListener('click', revealCard);
+        card.addEventListener('click', function (event) {
+            if (event.target && event.target.closest('[data-vocab-word]')) {
+                return;
+            }
+            revealCard();
+        });
         card.addEventListener('keydown', function (event) {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();

@@ -177,6 +177,11 @@
             backdrop.hidden = true;
         }
 
+        window.FluentPaceDictionary = {
+            open: openDrawer,
+            close: closeDrawer
+        };
+
         async function lookupWord(rawWord) {
             var word = normalizeWord(rawWord);
             if (!word) {
