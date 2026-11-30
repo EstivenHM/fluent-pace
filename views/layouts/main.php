@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Csrf;
+use App\Core\Session;
 use App\Core\View;
 
 $title = isset($pageTitle) && $pageTitle !== ''
@@ -34,6 +35,11 @@ $title = isset($pageTitle) && $pageTitle !== ''
     </main>
 
     <?php View::partial('partials/footer'); ?>
+
+    <?php if (Session::isAuthenticated()): ?>
+        <?php View::partial('partials/dictionary_drawer'); ?>
+        <script src="<?= View::e(View::asset('js/dictionary.js')) ?>" defer></script>
+    <?php endif; ?>
 
     <script src="<?= View::e(View::asset('js/app.js')) ?>" defer></script>
     <?php if (!empty($extraJs) && is_array($extraJs)): ?>

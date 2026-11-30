@@ -34,9 +34,13 @@ $currentUser = Session::user();
                 <?php if ($isAuthenticated): ?>
                     <a class="fp-nav-link" href="<?= View::e(View::url('/dashboard')) ?>">Lecciones</a>
                     <a class="fp-nav-link" href="<?= View::e(View::url('/flashcards')) ?>">Flashcards</a>
+                    <button type="button" class="fp-btn fp-btn-secondary fp-btn-sm" data-open-dictionary>Diccionario</button>
                     <a class="fp-nav-link" href="<?= View::e(View::url('/profile')) ?>">
                         <?= View::e($currentUser['display_name'] ?? 'Perfil') ?>
                     </a>
+                    <span class="fp-badge fp-badge-streak" data-navbar-streak>
+                        Racha: <?= View::e((int) Session::get('_user_streak', 0)) ?>d
+                    </span>
                     <?php if ($isAdmin): ?>
                         <a class="fp-nav-link" href="<?= View::e(View::url('/admin')) ?>">Admin</a>
                     <?php endif; ?>

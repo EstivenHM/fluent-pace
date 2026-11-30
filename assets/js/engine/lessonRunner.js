@@ -108,9 +108,24 @@
                 summaryBadge.textContent = result.is_completed
                     ? '¡Lección completada!'
                     : 'Práctica registrada';
-                summaryStatus.textContent = result.is_completed
+
+                var details = result.is_completed
                     ? 'Tu progreso ha sido guardado correctamente.'
                     : 'Obtén al menos 60% para marcar la lección como completada.';
+
+                if (result.streak && typeof result.streak.current_streak === 'number') {
+                    details += ' Racha actual: ' + result.streak.current_streak + ' día(s).';
+                    var navStreak = document.querySelector('[data-navbar-streak]');
+                    if (navStreak) {
+                        navStreak.textContent = 'Racha: ' + result.streak.current_streak + 'd';
+                    }
+                }
+
+                if (result.flashcards_synced && result.flashcards_synced > 0) {
+                    details += ' Tarjetas guardadas: ' + result.flashcards_synced + '.';
+                }
+
+                summaryStatus.textContent = details;
             } catch (err) {
                 summaryStatus.textContent = err.message || 'No se pudo guardar el progreso en el servidor.';
                 retrySaveBtn.hidden = false;

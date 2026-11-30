@@ -64,9 +64,16 @@
     border-radius: 999px;
     border: 1px solid var(--fp-border);
     background-color: var(--fp-surface);
+    font: inherit;
     font-size: 0.9rem;
     font-weight: 600;
     color: var(--fp-primary-hover);
+    cursor: pointer;
+}
+
+.fp-vocab-chip:hover {
+    border-color: var(--fp-primary);
+    background-color: var(--fp-primary-soft);
 }
 
 .fp-practice-topbar {
@@ -243,4 +250,26 @@
     font-weight: 800;
     color: var(--fp-primary);
     line-height: 1.1;
+}
+
+.fp-speech-phrase {
+    margin: 0;
+    padding: 1rem;
+    border-radius: var(--fp-radius);
+    background-color: var(--fp-surface-muted);
+    border: 1px solid var(--fp-border);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.fp-speech-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.fp-mic-btn.is-listening {
+    background-color: var(--fp-danger);
+    border-color: var(--fp-danger);
 }

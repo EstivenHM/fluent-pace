@@ -41,11 +41,11 @@
 - `/database/` — `schema.sql` (`InnoDB`, 8 tablas con `ON DELETE CASCADE`) y `seeds/initial_lessons.sql` (8 lecciones A1–B2).
 - `/app/Core/` — `Autoloader`, `Database`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `View`.
 - `/app/Middleware/` — `CsrfMiddleware`, `AuthMiddleware`, `GuestMiddleware` (próximamente `AdminMiddleware`).
-- `/app/Controllers/` — `HomeController`, `AuthController`, `ProfileController`, `DashboardController`, `LessonController`.
-- `/app/Services/` — `AuthService`, `ProfileService`, `LessonService`, `ProgressService`.
-- `/app/Repositories/` — `UserRepository`, `LessonRepository`, `ProgressRepository`.
-- `/views/` — `layouts/main.php`, `partials/` (`navbar`, `footer`, `flash_messages`), `home/landing.php`, `auth/` (`login`, `register`), `learning/` (`dashboard`, `lesson`), `profile/index.php`, `errors/` (`403`, `404`).
-- `/assets/css/` y `/assets/js/` — `main.css`, `exercises.css`, `app.js` y `engine/` (`multipleChoice`, `fillBlanks`, `sentenceBuilder`, `flashcards`, `lessonRunner`).
+- `/app/Controllers/` — `HomeController`, `AuthController`, `ProfileController`, `DashboardController`, `LessonController`, `FlashcardController`.
+- `/app/Services/` — `AuthService`, `ProfileService`, `LessonService`, `ProgressService`, `StreakService`, `FlashcardService`.
+- `/app/Repositories/` — `UserRepository`, `LessonRepository`, `ProgressRepository`, `StreakRepository`, `FlashcardRepository`.
+- `/views/` — `layouts/main.php`, `partials/` (`navbar`, `footer`, `flash_messages`, `dictionary_drawer`), `home/landing.php`, `auth/` (`login`, `register`), `learning/` (`dashboard`, `lesson`, `flashcards`), `profile/index.php`, `errors/` (`403`, `404`).
+- `/assets/css/` y `/assets/js/` — `main.css`, `exercises.css`, `app.js`, `dictionary.js` y `engine/` (`multipleChoice`, `fillBlanks`, `sentenceBuilder`, `flashcards`, `speechPractice`, `lessonRunner`).
 
 ## 4. Esquema de Base de Datos Activo (`InnoDB`, `utf8mb4`)
 - `users` (`id`, `display_name`, `email` UNIQUE, `password_hash`, `role`, `current_level`, `last_login_at`, timestamps)
@@ -63,8 +63,8 @@
 - `[ACTIVO]` `GET /login`, `POST /login`, `GET /register`, `POST /register`, `POST /logout` (`AuthController`)
 - `[ACTIVO]` `GET /dashboard` — Mapa de aprendizaje y racha actual (`DashboardController::index`)
 - `[ACTIVO]` `GET /lessons/{slug}` — Teoría y motor interactivo de ejercicios (`LessonController::show`)
-- `[ACTIVO]` `POST /api/lessons/{id}/complete` — Guarda progreso del bloque (`LessonController::complete`; racha y flashcards en Fase 4)
-- `[PENDIENTE]` `GET /flashcards`, `POST /api/flashcards/sync` — Repaso de vocabulario en lote
+- `[ACTIVO]` `POST /api/lessons/{id}/complete` — Guarda progreso del bloque, actualiza racha y sincroniza flashcards (`LessonController::complete`)
+- `[ACTIVO]` `GET /flashcards`, `POST /api/flashcards/sync` — Repaso de vocabulario en lote (`FlashcardController`)
 - `[ACTIVO]` `GET /profile`, `POST /profile/update`, `POST /profile/password`, `POST /profile/delete` — Perfil y borrado permanente (`ON DELETE CASCADE`) (`ProfileController`)
 - `[PENDIENTE]` `GET /feedback`, `POST /feedback` — Buzón de feedback estudiantil
 - `[PENDIENTE]` `GET /admin`, `GET /admin/lessons`, `POST /admin/lessons/import`, `POST /admin/lessons/cache-check`, `GET /admin/feedback`, `POST /admin/feedback/{id}/status`
@@ -73,7 +73,7 @@
 - [x] **Fase 1:** Fundación, Core MVC/Capas, Seguridad y Base de Datos.
 - [x] **Fase 2:** Autenticación Segura, Perfil de Usuario y Eliminación de Cuenta.
 - [x] **Fase 3:** Catálogo CEFR, Semillas JSON y Motor de Ejercicios JS (Core + Flashcards).
-- [ ] **Fase 4:** Audio/Voz (Web Speech API), Free Dictionary API y Sistema de Rachas.
+- [x] **Fase 4:** Audio/Voz (Web Speech API), Free Dictionary API y Sistema de Rachas.
 - [ ] **Fase 5:** Feedback Estudiantil, Panel de Administración, Analíticas e Importador JSON/IA Frontend.
 - [ ] **Fase 6:** Endurecimiento de Seguridad, Optimización InfinityFree y Documentación Pública.
 
@@ -81,3 +81,4 @@
 - `Fase 1` — Implementados `.gitignore`, `.htaccess`, `LICENSE`, plantillas `config/*.example.php`, esquema `database/schema.sql` (`InnoDB`), micro-core PHP (`Autoloader`, `Database`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `View`), `CsrfMiddleware`, `HomeController`, diseño *Mobile-First* (`main.css`, `app.js`) y vistas base (`landing`, `403`, `404`).
 - `Fase 2` — Implementados `AuthMiddleware`, `GuestMiddleware`, `UserRepository`, `AuthService`, `ProfileService`, `AuthController`, `ProfileController`, vistas `auth/login`, `auth/register`, `profile/index` (con estadísticas, cambio de contraseña y eliminación permanente en cascada) y rutas activas en `index.php`.
 - `Fase 3` — Implementados `LessonRepository`, `ProgressRepository`, `LessonService`, `ProgressService`, `DashboardController`, `LessonController`, semilla `database/seeds/initial_lessons.sql` (8 lecciones A1–B2), vistas `learning/dashboard` y `learning/lesson`, estilos `exercises.css` y motor JS (`lessonRunner`, `multipleChoice`, `fillBlanks`, `sentenceBuilder`, `flashcards`).
+- `Fase 4` — Implementados `StreakRepository`, `StreakService`, `FlashcardRepository`, `FlashcardService`, `FlashcardController`, `views/learning/flashcards.php`, `views/partials/dictionary_drawer.php`, `assets/js/dictionary.js` (Free Dictionary API + caché `localStorage`), `assets/js/engine/speechPractice.js` (Web Speech API) e integración en `ProgressService`, `LessonController`, `navbar` y `lessonRunner`.

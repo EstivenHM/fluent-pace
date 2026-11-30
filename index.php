@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
+use App\Controllers\FlashcardController;
 use App\Controllers\HomeController;
 use App\Controllers\LessonController;
 use App\Controllers\ProfileController;
@@ -68,5 +69,7 @@ $router->post('/profile/delete', [ProfileController::class, 'deleteAccount'], [A
 $router->get('/dashboard', [DashboardController::class, 'index'], [AuthMiddleware::class]);
 $router->get('/lessons/{slug}', [LessonController::class, 'show'], [AuthMiddleware::class]);
 $router->post('/api/lessons/{id}/complete', [LessonController::class, 'complete'], [AuthMiddleware::class]);
+$router->get('/flashcards', [FlashcardController::class, 'index'], [AuthMiddleware::class]);
+$router->post('/api/flashcards/sync', [FlashcardController::class, 'sync'], [AuthMiddleware::class]);
 
 $router->dispatch($request);

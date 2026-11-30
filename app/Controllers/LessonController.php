@@ -47,6 +47,7 @@ final class LessonController
                 'js/engine/fillBlanks.js',
                 'js/engine/sentenceBuilder.js',
                 'js/engine/flashcards.js',
+                'js/engine/speechPractice.js',
                 'js/engine/lessonRunner.js',
             ],
         ]);
@@ -66,6 +67,8 @@ final class LessonController
         $userId = (int) Session::userId();
         $correctCount = (int) $request->input('correct_count', 0);
         $totalCount = (int) $request->input('total_count', 0);
+        $rawFlashcards = $request->input('flashcards', []);
+        $flashcards = is_array($rawFlashcards) ? $rawFlashcards : [];
 
         if ($totalCount <= 0) {
             Response::json([
@@ -79,7 +82,8 @@ final class LessonController
             $userId,
             $lessonId,
             $correctCount,
-            $totalCount
+            $totalCount,
+            $flashcards
         );
 
         if (!$result['ok']) {

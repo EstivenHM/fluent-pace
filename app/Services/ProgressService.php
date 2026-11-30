@@ -13,21 +13,27 @@ final class ProgressService
 
     private LessonRepository $lessons;
     private ProgressRepository $progress;
+    private StreakService $streaks;
+    private FlashcardService $flashcards;
 
     public function __construct(
         ?LessonRepository $lessons = null,
-        ?ProgressRepository $progress = null
+        ?ProgressRepository $progress = null,
+        ?StreakService $streaks = null,
+        ?FlashcardService $flashcards = null
     ) {
         $this->lessons = $lessons ?? new LessonRepository();
         $this->progress = $progress ?? new ProgressRepository();
+        $this->streaks = $streaks ?? new StreakService();
+        $this->flashcards = $flashcards ?? new FlashcardService();
     }
 
     /**
-     * @return array{current_streak: int, longest_streak: int, last_activity_date: ?string}
+     * @return array{current_streak: int, longest_streak: int, last_activity_date: ?string, practiced_today: bool}
      */
     public function getDashboardSummary(int $userId): array
     {
-        return $this->progress->getUserStreakSummary($userId);
+        return $this->streaks->getStreak($userId);
     }
 
     public function getUserLessonProgress(int $userId, int $lessonId): ?array
@@ -36,10 +42,16 @@ final class ProgressService
     }
 
     /**
-     * @return array{ok: bool, status?: int, error?: string, score?: int, is_completed?: bool, progress?: array<string, mixed>, next_lesson_slug?: ?string}
+     * @param array<int, mixed> $flashcards
+     * @return array{ok: bool, status?: int, error?: string, score?: int, is_completed?: bool, progress?: array<string, mixed>, streak?: array<string, mixed>, flashcards_synced?: int, next_lesson_slug?: ?string}
      */
-    public function completeLesson(int $userId, int $lessonId, int $correctCount, int $totalCount): array
-    {
+    public function completeLesson(
+        int $userId,
+        int $lessonId,
+        int $correctCount,
+        int $totalCount,
+        array $flashcards = []
+    ): array {
         $lesson = $this->lessons->findPublishedById($lessonId);
         if ($lesson === null) {
             return [
@@ -63,6 +75,18 @@ final class ProgressService
             gmdate('Y-m-d')
         );
 
+        $streak = $this->streaks->recordDailyPractice($userId);
+
+        $flashcardsSynced = 0;
+        if ($flashcards !== []) {
+            $flashResult = $this->flashcards->syncBatch(
+                $userId,
+                $flashcards,
+                (string) $lesson['cefr_level']
+            );
+            $flashcardsSynced = (int) ($flashResult['synced'] ?? 0);
+        }
+
         $nextSlug = $this->lessons->findNextLessonSlug(
             (string) $lesson['cefr_level'],
             (int) $lesson['sort_order'],
@@ -78,6 +102,8 @@ final class ProgressService
                 'attempts_count' => (int) ($savedProgress['attempts_count'] ?? 1),
                 'is_completed' => (int) ($savedProgress['is_completed'] ?? ($isCompleted ? 1 : 0)) === 1,
             ],
+            'streak' => $streak,
+            'flashcards_synced' => $flashcardsSynced,
             'next_lesson_slug' => $nextSlug,
         ];
     }
