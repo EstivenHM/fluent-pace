@@ -1,0 +1,22 @@
+# Local configuration with real credentials or environment overrides
+config/app.php
+config/database.php
+.env
+.env.*
+
+# Dependencies and build artifacts
+/vendor/
+/node_modules/
+
+# Logs and runtime files
+/storage/logs/
+*.log
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

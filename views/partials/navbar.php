@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Csrf;
+use App\Core\Session;
+use App\Core\View;
+
+$isAuthenticated = Session::isAuthenticated();
+$isAdmin = Session::isAdmin();
+$currentUser = Session::user();
+?>
+<header class="fp-header">
+    <div class="fp-container">
+        <nav class="fp-nav" aria-label="Navegación principal">
+            <a class="fp-brand" href="<?= View::e(View::url('/')) ?>">
+                <span class="fp-brand-mark" aria-hidden="true">FP</span>
+                <span>Fluent Pace</span>
+            </a>
+
+            <button
+                type="button"
+                class="fp-nav-toggle"
+                data-nav-toggle
+                aria-expanded="false"
+                aria-controls="main-nav-menu"
+            >
+                Menú
+            </button>
+
+            <div class="fp-nav-menu" id="main-nav-menu" data-nav-menu>
+                <a class="fp-nav-link" href="<?= View::e(View::url('/')) ?>">Inicio</a>
+
+                <?php if ($isAuthenticated): ?>
+                    <a class="fp-nav-link" href="<?= View::e(View::url('/dashboard')) ?>">Lecciones</a>
+                    <a class="fp-nav-link" href="<?= View::e(View::url('/flashcards')) ?>">Flashcards</a>
+                    <a class="fp-nav-link" href="<?= View::e(View::url('/profile')) ?>">
+                        <?= View::e($currentUser['display_name'] ?? 'Perfil') ?>
+                    </a>
+                    <?php if ($isAdmin): ?>
+                        <a class="fp-nav-link" href="<?= View::e(View::url('/admin')) ?>">Admin</a>
+                    <?php endif; ?>
+                    <form class="fp-nav-form" method="post" action="<?= View::e(View::url('/logout')) ?>">
+                        <?= Csrf::field() ?>
+                        <button type="submit" class="fp-btn fp-btn-secondary fp-btn-sm">Cerrar sesión</button>
+                    </form>
+                <?php else: ?>
+                    <a class="fp-nav-link" href="<?= View::e(View::url('/login')) ?>">Iniciar sesión</a>
+                    <a class="fp-btn fp-btn-primary fp-btn-sm" href="<?= View::e(View::url('/register')) ?>">Crear cuenta gratis</a>
+                <?php endif; ?>
+            </div>
+        </nav>
+    </div>
+</header>

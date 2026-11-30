@@ -1,0 +1,82 @@
+# AI_CONTEXT.md — Fluent Pace
+
+> **Propósito:** Memoria técnica viva del proyecto **Fluent Pace** (agnóstica al asistente o agente de IA).
+> **Regla obligatoria:** Todo agente o desarrollador que complete una tarea con cambios en archivos, esquema SQL, rutas o endpoints DEBE actualizar este documento antes de dar por cerrada su intervención.
+
+---
+
+## 1. Resumen y Restricciones del Entorno
+- **Producto:** Plataforma web gratuita de autoaprendizaje de inglés (A1–B2) con teoría breve y práctica sin límite de tiempo.
+- **Hosting objetivo:** InfinityFree (Apache, PHP 8+, MySQL/MariaDB con InnoDB, límite estricto de *Daily Hits*, sin procedimientos almacenados).
+- **Base de datos:** `fluent_pace` (`utf8mb4`, `InnoDB`).
+- **Entorno local:** XAMPP (`http://localhost/fluent-pace`), soporte automático de subcarpeta vía `BASE_URL`.
+- **Repositorio:** GitHub público (prohibido subir credenciales, `config/database.php` o `config/app.php`).
+- **Generación IA Admin (Fase 5):** Híbrida desde el navegador (`localStorage` para API Key gratuita Gemini/Groq + `fetch` directo desde `assets/js/admin.js` + vista previa + guardado en MySQL; nunca en servidor ni BD) con importación JSON manual como respaldo.
+
+## 2. Convenciones de Arquitectura y Código
+1. **Separación estricta:**
+   - Raíz: Solo `index.php` como script ejecutable.
+   - Estilos: `/assets/css/` | Scripts: `/assets/js/` | Vistas y parciales: `/views/`.
+2. **Flujo obligatorio en capas:** `Router -> Middleware -> Controller -> Service -> Repository -> PDO (MySQL)`.
+   - Prohibido escribir SQL en Controladores, Servicios o Vistas.
+   - Prohibido usar Procedimientos Almacenados, Triggers o `ATTR_EMULATE_PREPARES = true`.
+3. **Seguridad obligatoria:**
+   - SQL: Consultas preparadas PDO en `app/Repositories/`.
+   - XSS: Toda salida dinámica en vistas debe pasar por `View::e($value)`.
+   - CSRF: Toda petición `POST` o `DELETE` (formulario o `fetch` JSON con header `X-CSRF-Token`) es validada por `CsrfMiddleware`.
+   - Contraseñas: `password_hash()` (`PASSWORD_DEFAULT` / Bcrypt) + `session_regenerate_id(true)` en login/logout.
+4. **Estilo de código:**
+   - Identificadores en inglés descriptivo (`camelCase` métodos/variables, `PascalCase` clases, `snake_case` columnas SQL). Copy de interfaz en español/inglés pedagógico.
+   - Comentarios solo para decisiones de negocio o algoritmos no obvios (cero comentarios redundantes línea por línea).
+5. **Optimización de Hits:**
+   - Ejercicios evaluados 100% en navegador (`assets/js/engine/`).
+   - Guardado al backend únicamente al concluir un bloque/lección completa.
+   - Consultas a `dictionaryapi.dev` cacheadas en `localStorage`.
+
+## 3. Mapa de Directorios Actual
+- `/index.php` — Punto de entrada único (`Bootstrap` + `Router`).
+- `/.htaccess` y `/.gitignore` — Reglas Apache (front-controller, bloqueo de carpetas privadas, caché estática) y exclusiones Git.
+- `/LICENSE` — Licencia MIT del proyecto.
+- `/config/` — `app.example.php`, `database.example.php` (contrapartes locales ignoradas en Git).
+- `/database/` — `schema.sql` (`InnoDB`, 8 tablas con `ON DELETE CASCADE`).
+- `/app/Core/` — `Autoloader`, `Database`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `View`.
+- `/app/Middleware/` — `CsrfMiddleware`, `AuthMiddleware`, `GuestMiddleware` (próximamente `AdminMiddleware`).
+- `/app/Controllers/` — `HomeController`, `AuthController`, `ProfileController`.
+- `/app/Services/` — `AuthService`, `ProfileService`.
+- `/app/Repositories/` — `UserRepository`.
+- `/views/` — `layouts/main.php`, `partials/` (`navbar`, `footer`, `flash_messages`), `home/landing.php`, `auth/` (`login`, `register`), `profile/index.php`, `errors/` (`403`, `404`).
+- `/assets/css/` y `/assets/js/` — `main.css`, `app.js`.
+
+## 4. Esquema de Base de Datos Activo (`InnoDB`, `utf8mb4`)
+- `users` (`id`, `display_name`, `email` UNIQUE, `password_hash`, `role`, `current_level`, `last_login_at`, timestamps)
+- `user_streaks` (`user_id` PK/FK CASCADE, `current_streak`, `longest_streak`, `last_activity_date`, `updated_at`)
+- `user_daily_activity` (`id`, `user_id` FK CASCADE, `activity_date`, `lessons_completed`, `exercises_solved`) — UNIQUE(`user_id`, `activity_date`)
+- `lessons` (`id`, `slug` UNIQUE, `cefr_level`, `title`, `summary`, `sort_order`, `content_json`, `is_published`, `created_by` FK SET NULL, timestamps)
+- `user_lesson_progress` (`id`, `user_id` FK CASCADE, `lesson_id` FK CASCADE, `best_score`, `attempts_count`, `is_completed`, `first_completed_at`, `last_practiced_at`)
+- `user_flashcards` (`id`, `user_id` FK CASCADE, `word`, `translation_hint`, `cefr_level`, `status`, `review_count`, `last_reviewed_at`)
+- `feedback_messages` (`id`, `user_id` FK CASCADE, `category`, `subject`, `message`, `lesson_reference`, `status`, `created_at`, `resolved_at`)
+- `ai_generation_cache` (`id`, `prompt_hash` UNIQUE, `cefr_level`, `topic`, `generated_json`, `created_at`)
+
+## 5. Rutas Web y Endpoints API Activos
+*(Se irán marcando como `[ACTIVO]` conforme avance la implementación)*
+- `[ACTIVO]` `GET /` — Landing page (`HomeController::index`)
+- `[ACTIVO]` `GET /login`, `POST /login`, `GET /register`, `POST /register`, `POST /logout` (`AuthController`)
+- `[PENDIENTE]` `GET /dashboard` — Mapa de aprendizaje y racha actual
+- `[PENDIENTE]` `GET /lessons/{slug}` — Teoría y motor interactivo de ejercicios
+- `[PENDIENTE]` `POST /api/lessons/{id}/complete` — Guarda progreso del bloque, actualiza racha y sincroniza flashcards
+- `[PENDIENTE]` `GET /flashcards`, `POST /api/flashcards/sync` — Repaso de vocabulario en lote
+- `[ACTIVO]` `GET /profile`, `POST /profile/update`, `POST /profile/password`, `POST /profile/delete` — Perfil y borrado permanente (`ON DELETE CASCADE`) (`ProfileController`)
+- `[PENDIENTE]` `GET /feedback`, `POST /feedback` — Buzón de feedback estudiantil
+- `[PENDIENTE]` `GET /admin`, `GET /admin/lessons`, `POST /admin/lessons/import`, `POST /admin/lessons/cache-check`, `GET /admin/feedback`, `POST /admin/feedback/{id}/status`
+
+## 6. Estado de Fases de Desarrollo
+- [x] **Fase 1:** Fundación, Core MVC/Capas, Seguridad y Base de Datos.
+- [x] **Fase 2:** Autenticación Segura, Perfil de Usuario y Eliminación de Cuenta.
+- [ ] **Fase 3:** Catálogo CEFR, Semillas JSON y Motor de Ejercicios JS (Core + Flashcards).
+- [ ] **Fase 4:** Audio/Voz (Web Speech API), Free Dictionary API y Sistema de Rachas.
+- [ ] **Fase 5:** Feedback Estudiantil, Panel de Administración, Analíticas e Importador JSON/IA Frontend.
+- [ ] **Fase 6:** Endurecimiento de Seguridad, Optimización InfinityFree y Documentación Pública.
+
+## 7. Registro de Cambios Recientes (Changelog Técnico)
+- `Fase 1` — Implementados `.gitignore`, `.htaccess`, `LICENSE`, plantillas `config/*.example.php`, esquema `database/schema.sql` (`InnoDB`), micro-core PHP (`Autoloader`, `Database`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `View`), `CsrfMiddleware`, `HomeController`, diseño *Mobile-First* (`main.css`, `app.js`) y vistas base (`landing`, `403`, `404`).
+- `Fase 2` — Implementados `AuthMiddleware`, `GuestMiddleware`, `UserRepository`, `AuthService`, `ProfileService`, `AuthController`, `ProfileController`, vistas `auth/login`, `auth/register`, `profile/index` (con estadísticas, cambio de contraseña y eliminación permanente en cascada) y rutas activas en `index.php`.
