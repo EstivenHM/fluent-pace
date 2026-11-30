@@ -34,9 +34,9 @@
    - Consultas a `dictionaryapi.dev` cacheadas en `localStorage`.
 
 ## 3. Mapa de Directorios Actual
-- `/index.php` — Punto de entrada único (`Bootstrap` + `Router`).
-- `/.htaccess` y `/.gitignore` — Reglas Apache (front-controller, bloqueo de carpetas privadas, caché estática) y exclusiones Git.
-- `/LICENSE` — Licencia MIT del proyecto.
+- `/index.php` — Punto de entrada único (`Bootstrap` + `Router` + manejador global de excepciones).
+- `/.htaccess` y `/.gitignore` — Reglas Apache (front-controller, bloqueo de carpetas privadas, compresión `mod_deflate`, caché estática) y exclusiones Git.
+- `/LICENSE` y `/README.md` — Licencia MIT y guía pública de instalación (XAMPP e InfinityFree).
 - `/config/` — `app.example.php`, `database.example.php` (contrapartes locales ignoradas en Git).
 - `/database/` — `schema.sql` (`InnoDB`, 8 tablas con `ON DELETE CASCADE`) y `seeds/initial_lessons.sql` (8 lecciones A1–B2).
 - `/app/Core/` — `Autoloader`, `Database`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `View`.
@@ -44,7 +44,7 @@
 - `/app/Controllers/` — `HomeController`, `AuthController`, `ProfileController`, `DashboardController`, `LessonController`, `FlashcardController`, `FeedbackController` y `Admin/` (`AdminDashboardController`, `AdminLessonController`, `AdminFeedbackController`).
 - `/app/Services/` — `AuthService`, `ProfileService`, `LessonService`, `ProgressService`, `StreakService`, `FlashcardService`, `FeedbackService`, `AdminAnalyticsService`.
 - `/app/Repositories/` — `UserRepository`, `LessonRepository`, `ProgressRepository`, `StreakRepository`, `FlashcardRepository`, `FeedbackRepository`, `AnalyticsRepository`.
-- `/views/` — `layouts/` (`main`, `admin`), `partials/` (`navbar`, `footer`, `flash_messages`, `dictionary_drawer`), `home/landing.php`, `auth/` (`login`, `register`), `learning/` (`dashboard`, `lesson`, `flashcards`), `profile/index.php`, `feedback/create.php`, `admin/` (`dashboard`, `lessons_index`, `lessons_import`, `feedback_index`), `errors/` (`403`, `404`).
+- `/views/` — `layouts/` (`main`, `admin`), `partials/` (`navbar`, `footer`, `flash_messages`, `dictionary_drawer`), `home/landing.php`, `auth/` (`login`, `register`), `learning/` (`dashboard`, `lesson`, `flashcards`), `profile/index.php`, `feedback/create.php`, `admin/` (`dashboard`, `lessons_index`, `lessons_import`, `feedback_index`), `errors/` (`403`, `404`, `500`).
 - `/assets/css/` y `/assets/js/` — `main.css`, `exercises.css`, `admin.css`, `app.js`, `dictionary.js`, `admin.js` y `engine/` (`multipleChoice`, `fillBlanks`, `sentenceBuilder`, `flashcards`, `speechPractice`, `lessonRunner`).
 
 ## 4. Esquema de Base de Datos Activo (`InnoDB`, `utf8mb4`)
@@ -75,7 +75,7 @@
 - [x] **Fase 3:** Catálogo CEFR, Semillas JSON y Motor de Ejercicios JS (Core + Flashcards).
 - [x] **Fase 4:** Audio/Voz (Web Speech API), Free Dictionary API y Sistema de Rachas.
 - [x] **Fase 5:** Feedback Estudiantil, Panel de Administración, Analíticas e Importador JSON/IA Frontend.
-- [ ] **Fase 6:** Endurecimiento de Seguridad, Optimización InfinityFree y Documentación Pública.
+- [x] **Fase 6:** Endurecimiento de Seguridad, Optimización InfinityFree y Documentación Pública.
 
 ## 7. Registro de Cambios Recientes (Changelog Técnico)
 - `Fase 1` — Implementados `.gitignore`, `.htaccess`, `LICENSE`, plantillas `config/*.example.php`, esquema `database/schema.sql` (`InnoDB`), micro-core PHP (`Autoloader`, `Database`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `View`), `CsrfMiddleware`, `HomeController`, diseño *Mobile-First* (`main.css`, `app.js`) y vistas base (`landing`, `403`, `404`).
@@ -83,3 +83,4 @@
 - `Fase 3` — Implementados `LessonRepository`, `ProgressRepository`, `LessonService`, `ProgressService`, `DashboardController`, `LessonController`, semilla `database/seeds/initial_lessons.sql` (8 lecciones A1–B2), vistas `learning/dashboard` y `learning/lesson`, estilos `exercises.css` y motor JS (`lessonRunner`, `multipleChoice`, `fillBlanks`, `sentenceBuilder`, `flashcards`).
 - `Fase 4` — Implementados `StreakRepository`, `StreakService`, `FlashcardRepository`, `FlashcardService`, `FlashcardController`, `views/learning/flashcards.php`, `views/partials/dictionary_drawer.php`, `assets/js/dictionary.js` (Free Dictionary API + caché `localStorage`), `assets/js/engine/speechPractice.js` (Web Speech API) e integración en `ProgressService`, `LessonController`, `navbar` y `lessonRunner`.
 - `Fase 5` — Implementados `AdminMiddleware`, `FeedbackRepository`, `FeedbackService`, `FeedbackController`, `AnalyticsRepository`, `AdminAnalyticsService`, `AdminDashboardController`, `AdminFeedbackController`, `AdminLessonController`, `layouts/admin.php`, `admin.css`, `assets/js/admin.js` (generador IA desde navegador con `localStorage` para Gemini/Groq + caché `ai_generation_cache` + importador JSON manual) y vistas de feedback y administración.
+- `Fase 6` — Endurecimiento en `.htaccess` (bloqueo `/views/`, `mod_deflate`, `Cache-Control`, `Permissions-Policy`), manejador global de excepciones + `views/errors/500.php` en `index.php`, auditoría integral CSRF/XSS/SQL/secretos y documentación pública completa en `README.md`.
