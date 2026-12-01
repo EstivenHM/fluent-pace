@@ -16,6 +16,16 @@ $title = isset($pageTitle) && $pageTitle !== ''
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?= Csrf::metaTag() ?>
     <title><?= $title ?></title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('fp_theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
     <link rel="stylesheet" href="<?= View::e(View::asset('css/main.css')) ?>">
     <link rel="stylesheet" href="<?= View::e(View::asset('css/admin.css')) ?>">
 </head>
@@ -33,6 +43,16 @@ $title = isset($pageTitle) && $pageTitle !== ''
                     <a class="fp-admin-link" href="<?= View::e(View::url('/admin/lessons')) ?>">Lecciones</a>
                     <a class="fp-admin-link" href="<?= View::e(View::url('/admin/lessons/import')) ?>">Importar / IA</a>
                     <a class="fp-admin-link" href="<?= View::e(View::url('/admin/feedback')) ?>">Feedback</a>
+                    <button
+                        type="button"
+                        class="fp-btn fp-btn-secondary fp-btn-sm fp-theme-toggle"
+                        data-theme-toggle
+                        aria-label="Cambiar entre modo claro y oscuro"
+                        aria-pressed="false"
+                    >
+                        <span data-theme-icon aria-hidden="true">&#9790;</span>
+                        <span data-theme-label>Oscuro</span>
+                    </button>
                     <a class="fp-btn fp-btn-secondary fp-btn-sm" href="<?= View::e(View::url('/dashboard')) ?>">
                         Volver a la App
                     </a>

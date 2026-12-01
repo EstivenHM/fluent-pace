@@ -21,6 +21,30 @@
     --fp-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
     --fp-shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
     --fp-container: 1080px;
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    --fp-bg: #0b1120;
+    --fp-surface: #111827;
+    --fp-surface-muted: #1e293b;
+    --fp-text: #f1f5f9;
+    --fp-text-muted: #94a3b8;
+    --fp-border: #334155;
+    --fp-primary: #3b82f6;
+    --fp-primary-hover: #60a5fa;
+    --fp-primary-soft: rgba(59, 130, 246, 0.22);
+    --fp-accent: #14b8a6;
+    --fp-accent-soft: rgba(20, 184, 166, 0.2);
+    --fp-streak: #f59e0b;
+    --fp-streak-soft: rgba(245, 158, 11, 0.22);
+    --fp-danger: #ef4444;
+    --fp-danger-soft: rgba(239, 68, 68, 0.2);
+    --fp-success: #22c55e;
+    --fp-success-soft: rgba(34, 197, 94, 0.2);
+    --fp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --fp-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
 }
 
 *,
@@ -699,4 +723,58 @@ a:hover {
     .fp-grid-4 {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+}
+
+/* Theme Toggle Button */
+.fp-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+}
+
+/* Dark Mode Component Overrides */
+:root[data-theme="dark"] .fp-hero {
+    background: linear-gradient(145deg, #111827 0%, #0f172a 65%, #0c262b 100%);
+}
+
+:root[data-theme="dark"] .fp-alert-success {
+    border-color: rgba(34, 197, 94, 0.45);
+    color: #bbf7d0;
+}
+
+:root[data-theme="dark"] .fp-alert-error {
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+}
+
+:root[data-theme="dark"] .fp-alert-info {
+    border-color: rgba(59, 130, 246, 0.45);
+    color: #bfdbfe;
+}
+
+:root[data-theme="dark"] .fp-badge {
+    color: #93c5fd;
+}
+
+:root[data-theme="dark"] .fp-badge-accent {
+    color: #5eead4;
+}
+
+:root[data-theme="dark"] .fp-badge-streak {
+    color: #fcd34d;
+}
+
+:root[data-theme="dark"] .fp-level-code {
+    color: #93c5fd;
+}
+
+:root[data-theme="dark"] .fp-danger-zone {
+    border-color: rgba(239, 68, 68, 0.45);
+    background-color: rgba(239, 68, 68, 0.08);
+}
+
+:root[data-theme="dark"] .fp-drawer-backdrop {
+    background-color: rgba(2, 6, 23, 0.72);
 }

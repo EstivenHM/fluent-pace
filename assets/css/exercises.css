@@ -297,3 +297,49 @@
     font: inherit;
     font-size: 0.88rem;
 }
+
+.fp-es-toggle {
+    margin-top: 0.25rem;
+}
+
+.fp-es-toggle summary {
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--fp-primary);
+    user-select: none;
+}
+
+.fp-es-toggle span {
+    display: block;
+    margin-top: 0.25rem;
+}
+
+.fp-es-reveal-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+}
+
+/* Dark Mode Exercise Overrides */
+:root[data-theme="dark"] .fp-vocab-chip,
+:root[data-theme="dark"] .fp-flashcard-word {
+    color: #93c5fd;
+}
+
+:root[data-theme="dark"] .fp-flashcard-box {
+    background: linear-gradient(155deg, #111827 0%, #1e293b 100%);
+}
+
+:root[data-theme="dark"] .fp-option-btn.is-correct,
+:root[data-theme="dark"] .fp-feedback-box.is-correct {
+    border-color: rgba(34, 197, 94, 0.5);
+    color: #bbf7d0;
+}
+
+:root[data-theme="dark"] .fp-option-btn.is-wrong,
+:root[data-theme="dark"] .fp-feedback-box.is-wrong {
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fecaca;
+}

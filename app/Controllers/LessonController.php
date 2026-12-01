@@ -36,11 +36,13 @@ final class LessonController
 
         $userId = (int) Session::userId();
         $progress = $this->progressService->getUserLessonProgress($userId, (int) $lesson['id']);
+        $spanishSupport = $this->progressService->getSpanishSupportPolicy($userId, (string) $lesson['cefr_level']);
 
         View::render('learning/lesson', [
             'pageTitle' => $lesson['cefr_level'] . ' · ' . $lesson['title'],
             'lesson' => $lesson,
             'progress' => $progress,
+            'spanishSupport' => $spanishSupport,
             'extraCss' => ['css/exercises.css'],
             'extraJs' => [
                 'js/engine/multipleChoice.js',

@@ -138,8 +138,12 @@
         }
     };
 
-    window.FluentPaceEngine.listening_speaking = function (container, exercise, onResult) {
+    window.FluentPaceEngine.listening_speaking = function (container, exercise, onResult, options) {
         window.FluentPaceEngine.cleanupSpeech();
+
+        var support = (options && options.spanishSupport) ? options.spanishSupport : {};
+        var hideSpanish = Boolean(support.hide_spanish);
+        var collapsibleSpanish = Boolean(support.collapsible_spanish);
 
         var phrase = String(exercise.phrase || '');
         var translationText = String(exercise.translation || '');
@@ -599,8 +603,30 @@
 
         wrapper.appendChild(badge);
         wrapper.appendChild(phraseEl);
-        if (translationText !== '') {
-            wrapper.appendChild(translationEl);
+        if (translationText !== '' && !hideSpanish) {
+            if (collapsibleSpanish) {
+                var revealWrap = document.createElement('div');
+                revealWrap.className = 'fp-es-reveal-wrap';
+
+                var revealBtn = document.createElement('button');
+                revealBtn.type = 'button';
+                revealBtn.className = 'fp-btn fp-btn-secondary fp-btn-sm';
+                revealBtn.textContent = 'Ver significado en español';
+
+                translationEl.hidden = true;
+                revealBtn.addEventListener('click', function () {
+                    translationEl.hidden = !translationEl.hidden;
+                    revealBtn.textContent = translationEl.hidden
+                        ? 'Ver significado en español'
+                        : 'Ocultar significado';
+                });
+
+                revealWrap.appendChild(revealBtn);
+                revealWrap.appendChild(translationEl);
+                wrapper.appendChild(revealWrap);
+            } else {
+                wrapper.appendChild(translationEl);
+            }
         }
         wrapper.appendChild(listenGroup);
         wrapper.appendChild(voiceRow);

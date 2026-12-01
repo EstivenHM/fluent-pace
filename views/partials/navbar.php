@@ -52,6 +52,17 @@ $currentUser = Session::user();
                     <a class="fp-nav-link" href="<?= View::e(View::url('/login')) ?>">Iniciar sesión</a>
                     <a class="fp-btn fp-btn-primary fp-btn-sm" href="<?= View::e(View::url('/register')) ?>">Crear cuenta gratis</a>
                 <?php endif; ?>
+
+                <button
+                    type="button"
+                    class="fp-btn fp-btn-secondary fp-btn-sm fp-theme-toggle"
+                    data-theme-toggle
+                    aria-label="Cambiar entre modo claro y oscuro"
+                    aria-pressed="false"
+                >
+                    <span data-theme-icon aria-hidden="true">&#9790;</span>
+                    <span data-theme-label>Oscuro</span>
+                </button>
             </div>
         </nav>
     </div>
