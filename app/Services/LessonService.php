@@ -10,6 +10,12 @@ final class LessonService
 {
     public const ALLOWED_LEVELS = ['A1', 'A2', 'B1', 'B2'];
 
+    public const REQUIRED_EXERCISES_COUNT = 10;
+
+    public const DASHBOARD_PREVIEW_LIMIT = 3;
+
+    public const LEVEL_LESSONS_PER_PAGE = 20;
+
     public const ALLOWED_EXERCISE_TYPES = [
         'multiple_choice',
         'fill_blanks',
@@ -62,6 +68,7 @@ final class LessonService
                 'total' => 0,
                 'completed' => 0,
                 'percent' => 0,
+                'has_more' => false,
             ];
         }
 
@@ -77,17 +84,19 @@ final class LessonService
             $isCompleted = (int) ($row['is_completed'] ?? 0) === 1;
             $attempts = (int) ($row['attempts_count'] ?? 0);
 
-            $levels[$level]['lessons'][] = [
-                'id' => (int) $row['id'],
-                'slug' => (string) $row['slug'],
-                'cefr_level' => $level,
-                'title' => (string) $row['title'],
-                'summary' => (string) $row['summary'],
-                'sort_order' => (int) $row['sort_order'],
-                'best_score' => (int) ($row['best_score'] ?? 0),
-                'attempts_count' => $attempts,
-                'is_completed' => $isCompleted,
-            ];
+            if (count($levels[$level]['lessons']) < self::DASHBOARD_PREVIEW_LIMIT) {
+                $levels[$level]['lessons'][] = [
+                    'id' => (int) $row['id'],
+                    'slug' => (string) $row['slug'],
+                    'cefr_level' => $level,
+                    'title' => (string) $row['title'],
+                    'summary' => (string) $row['summary'],
+                    'sort_order' => (int) $row['sort_order'],
+                    'best_score' => (int) ($row['best_score'] ?? 0),
+                    'attempts_count' => $attempts,
+                    'is_completed' => $isCompleted,
+                ];
+            }
 
             $levels[$level]['total']++;
             $totalLessons++;
@@ -99,15 +108,77 @@ final class LessonService
         }
 
         foreach ($levels as $code => $group) {
-            $levels[$code]['percent'] = $group['total'] > 0
-                ? (int) round(($group['completed'] / $group['total']) * 100)
+            $totalInLevel = $group['total'];
+            $levels[$code]['percent'] = $totalInLevel > 0
+                ? (int) round(($group['completed'] / $totalInLevel) * 100)
                 : 0;
+            $levels[$code]['has_more'] = $totalInLevel > self::DASHBOARD_PREVIEW_LIMIT;
         }
 
         return [
             'levels' => $levels,
             'total_lessons' => $totalLessons,
             'completed_lessons' => $completedLessons,
+        ];
+    }
+
+    /**
+     * @return ?array<string, mixed>
+     */
+    public function getLevelCatalog(
+        int $userId,
+        string $cefrLevel,
+        int $page = 1,
+        int $perPage = self::LEVEL_LESSONS_PER_PAGE
+    ): ?array {
+        $level = strtoupper(trim($cefrLevel));
+        if (!in_array($level, self::ALLOWED_LEVELS, true)) {
+            return null;
+        }
+
+        $safePerPage = max(1, $perPage);
+        $stats = $this->lessons->getLevelProgressStats($userId, $level);
+        $total = $stats['total'];
+        $completed = $stats['completed'];
+        $percent = $total > 0 ? (int) round(($completed / $total) * 100) : 0;
+
+        $totalPages = max(1, (int) ceil($total / $safePerPage));
+        $currentPage = max(1, min($totalPages, $page));
+        $offset = ($currentPage - 1) * $safePerPage;
+
+        $rows = $total > 0
+            ? $this->lessons->findPublishedByLevelPaginated($userId, $level, $safePerPage, $offset)
+            : [];
+
+        $lessons = [];
+        foreach ($rows as $row) {
+            $lessons[] = [
+                'id' => (int) $row['id'],
+                'slug' => (string) $row['slug'],
+                'cefr_level' => $level,
+                'title' => (string) $row['title'],
+                'summary' => (string) $row['summary'],
+                'sort_order' => (int) $row['sort_order'],
+                'best_score' => (int) ($row['best_score'] ?? 0),
+                'attempts_count' => (int) ($row['attempts_count'] ?? 0),
+                'is_completed' => (int) ($row['is_completed'] ?? 0) === 1,
+            ];
+        }
+
+        return [
+            'code' => $level,
+            'name' => self::LEVEL_META[$level]['name'],
+            'description' => self::LEVEL_META[$level]['description'],
+            'lessons' => $lessons,
+            'total' => $total,
+            'completed' => $completed,
+            'percent' => $percent,
+            'current_page' => $currentPage,
+            'total_pages' => $totalPages,
+            'per_page' => $safePerPage,
+            'start_item' => $total > 0 ? ($offset + 1) : 0,
+            'end_item' => $total > 0 ? min($total, $offset + count($lessons)) : 0,
+            'all_levels' => self::LEVEL_META,
         ];
     }
 
@@ -178,7 +249,14 @@ final class LessonService
 
         $exercises = $content['exercises'] ?? null;
         if (!is_array($exercises) || $exercises === []) {
-            return ['ok' => false, 'error' => 'El JSON debe incluir al menos un ejercicio en "exercises".'];
+            return ['ok' => false, 'error' => 'El JSON debe incluir ejercicios en "exercises".'];
+        }
+
+        if (count($exercises) !== self::REQUIRED_EXERCISES_COUNT) {
+            return [
+                'ok' => false,
+                'error' => 'Las nuevas lecciones deben incluir exactamente ' . self::REQUIRED_EXERCISES_COUNT . ' ejercicios (se recibieron ' . count($exercises) . ').',
+            ];
         }
 
         foreach ($exercises as $index => $exercise) {
@@ -409,6 +487,14 @@ final class LessonService
 
         $decoded = json_decode((string) $cached['generated_json'], true);
         if (!is_array($decoded)) {
+            return ['ok' => true, 'cached' => false];
+        }
+
+        $cachedContent = isset($decoded['content']) && is_array($decoded['content'])
+            ? $decoded['content']
+            : $decoded;
+        $cachedExercises = is_array($cachedContent['exercises'] ?? null) ? $cachedContent['exercises'] : [];
+        if (count($cachedExercises) !== self::REQUIRED_EXERCISES_COUNT) {
             return ['ok' => true, 'cached' => false];
         }
 

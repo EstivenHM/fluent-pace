@@ -40,6 +40,10 @@
     }
 
     function speakFallback(word) {
+        if (window.FluentPace && window.FluentPace.speech && window.FluentPace.speech.isSupported()) {
+            window.FluentPace.speech.speak(word, { rate: 0.95 });
+            return;
+        }
         if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
             return;
         }
@@ -176,6 +180,11 @@
             drawer.hidden = true;
             backdrop.hidden = true;
         }
+
+        window.FluentPaceDictionary = {
+            open: openDrawer,
+            close: closeDrawer
+        };
 
         async function lookupWord(rawWord) {
             var word = normalizeWord(rawWord);

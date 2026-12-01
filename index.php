@@ -103,6 +103,7 @@ $router->post('/profile/password', [ProfileController::class, 'updatePassword'],
 $router->post('/profile/delete', [ProfileController::class, 'deleteAccount'], [AuthMiddleware::class]);
 
 $router->get('/dashboard', [DashboardController::class, 'index'], [AuthMiddleware::class]);
+$router->get('/levels/{level}', [DashboardController::class, 'showLevel'], [AuthMiddleware::class]);
 $router->get('/lessons/{slug}', [LessonController::class, 'show'], [AuthMiddleware::class]);
 $router->post('/api/lessons/{id}/complete', [LessonController::class, 'complete'], [AuthMiddleware::class]);
 $router->get('/flashcards', [FlashcardController::class, 'index'], [AuthMiddleware::class]);
