@@ -9,12 +9,22 @@ use App\Core\View;
 $title = isset($pageTitle) && $pageTitle !== ''
     ? View::e($pageTitle) . ' | Fluent Pace'
     : 'Fluent Pace — Aprende inglés a tu ritmo';
+
+$description = isset($pageDescription) && is_string($pageDescription) && $pageDescription !== ''
+    ? $pageDescription
+    : 'Aprende inglés gratis a tu propio ritmo (niveles A1 a B2) con explicaciones claras en español, ejercicios interactivos sin cronómetro, flashcards y práctica de pronunciación.';
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="<?= View::e($description) ?>">
+    <meta name="theme-color" content="#2563eb">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="<?= $title ?>">
+    <meta property="og:description" content="<?= View::e($description) ?>">
+    <link rel="icon" type="image/svg+xml" href="<?= View::e(View::asset('img/favicon.svg')) ?>">
     <?= Csrf::metaTag() ?>
     <title><?= $title ?></title>
     <script>
