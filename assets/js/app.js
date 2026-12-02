@@ -583,9 +583,11 @@
     document.addEventListener('DOMContentLoaded', function () {
         initThemeToggle();
         initMobileNav();
+
         initTabGroups();
         initSpeakButtons();
         initLandingDemo();
         initLessonFilter();
+
     });
 })();

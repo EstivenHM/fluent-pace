@@ -9,6 +9,15 @@ $keyRules = is_array($theory['key_rules'] ?? null) ? $theory['key_rules'] : [];
 $examples = is_array($theory['examples'] ?? null) ? $theory['examples'] : [];
 $vocabulary = is_array($theory['vocabulary'] ?? null) ? $theory['vocabulary'] : [];
 $exercises = is_array($lesson['exercises'] ?? null) ? $lesson['exercises'] : [];
+$supportPolicy = is_array($spanishSupport ?? null) ? $spanishSupport : [
+    'mode' => 'full',
+    'a2_completed' => false,
+    'hide_spanish' => false,
+    'collapsible_spanish' => false,
+    'label' => '',
+];
+$hideSpanish = !empty($supportPolicy['hide_spanish']);
+$collapsibleSpanish = !empty($supportPolicy['collapsible_spanish']);
 
 $nextSlug = $lesson['next_lesson_slug'] ?? null;
 $nextLessonUrl = is_string($nextSlug) && $nextSlug !== ''
@@ -36,6 +45,7 @@ $payloadJson = json_encode(
         'dashboardUrl' => View::url('/dashboard'),
         'nextLessonUrl' => $nextLessonUrl,
         'exercises' => $exercises,
+        'spanishSupport' => $supportPolicy,
     ],
     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 );
@@ -48,6 +58,9 @@ $payloadJson = json_encode(
 
         <div class="fp-actions" style="align-items: center; gap: 0.5rem;">
             <span class="fp-badge"><?= View::e($lesson['cefr_level']) ?></span>
+            <?php if (!empty($supportPolicy['label'])): ?>
+                <span class="fp-badge fp-badge-accent"><?= View::e((string) $supportPolicy['label']) ?></span>
+            <?php endif; ?>
             <?php if (is_array($progress)): ?>
                 <span class="fp-badge fp-badge-accent">
                     Mejor: <?= View::e((int) $progress['best_score']) ?>%
@@ -83,6 +96,7 @@ $payloadJson = json_encode(
             </div>
         <?php endif; ?>
 
+
         <?php if ($theoryTabs !== []): ?>
             <div class="fp-theory-tabs" data-tabs-group="lesson-theory">
                 <div class="fp-pill-tabs" role="tablist" aria-label="Secciones de la explicación">
@@ -100,6 +114,7 @@ $payloadJson = json_encode(
                             <?= View::e($tab['label']) ?>
                             <span class="fp-pill-count"><?= View::e($tab['count']) ?></span>
                         </button>
+
                     <?php endforeach; ?>
                 </div>
 

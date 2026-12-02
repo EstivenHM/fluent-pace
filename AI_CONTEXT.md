@@ -34,10 +34,10 @@
    - Consultas a `dictionaryapi.dev` cacheadas en `localStorage`.
 
 ## 3. Mapa de Directorios Actual
-- `/index.php` — Punto de entrada único (`Bootstrap` + `Router` + manejador global de excepciones).
-- `/.htaccess` y `/.gitignore` — Reglas Apache (front-controller, bloqueo de carpetas privadas, compresión `mod_deflate`, caché estática) y exclusiones Git.
+- `/index.php` — Punto de entrada único (`Bootstrap` + redirección opcional `force_https` + `Router` + manejador global de excepciones).
+- `/.htaccess`, `/.gitignore`, `/robots.txt` y `/.github/workflows/deploy.yml` — Reglas Apache (front-controller, bloqueo de carpetas privadas, bloque opcional de redirección HTTPS, compresión `mod_deflate`, caché estática), exclusiones Git, directivas de rastreo y despliegue automático/manual vía FTP con GitHub Actions.
 - `/LICENSE` y `/README.md` — Licencia MIT y guía pública de instalación (XAMPP e InfinityFree).
-- `/config/` — `app.example.php`, `database.example.php` (contrapartes locales ignoradas en Git).
+- `/config/` — `app.example.php` (incluye `force_https`), `database.example.php` (contrapartes `app.php`/`database.php` ignoradas en Git).
 - `/database/` — `schema.sql` (`InnoDB`, 8 tablas con `ON DELETE CASCADE`) y `seeds/initial_lessons.sql` (8 lecciones A1–B2).
 - `/app/Core/` — `Autoloader`, `Database`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `View`.
 - `/app/Middleware/` — `CsrfMiddleware`, `AuthMiddleware`, `GuestMiddleware`, `AdminMiddleware`.
@@ -89,6 +89,7 @@
 - `Mejora Voz y Pronunciación` — Nuevo helper compartido `window.FluentPace.speech` en `assets/js/app.js` que prioriza voces femeninas naturales/neurales en inglés (`Aria`, `Jenny`, `Ava`, `Google US English`, `Samantha`, `Zira`, etc.) con suscripción a `voiceschanged` y persistencia en `localStorage` (`fp_tts_voice_v1`), integrado en `speechPractice.js` (con selector de voz) y `dictionary.js`. En `assets/js/engine/speechPractice.js` se corrigió el reconocimiento de voz: calentamiento previo del micrófono vía `getUserMedia`, cancelación de TTS antes de escuchar, `continuous` + `interimResults` con transcripción en vivo, normalización de contracciones en inglés, mensajes específicos por tipo de error y limpieza automática de audio/micrófono al cambiar de ejercicio en `lessonRunner.js`.
 - `Lecciones Nuevas de 10 Ejercicios` — `LessonService::REQUIRED_EXERCISES_COUNT = 10` valida que toda lección nueva importada o generada tenga exactamente 10 ejercicios e ignora entradas de `ai_generation_cache` con menos/más de 10 ejercicios. En `assets/js/admin.js` y `views/admin/lessons_import.php` se actualizaron el prompt IA, la plantilla de ejemplo (`SAMPLE_LESSON`), la vista previa y el estado de generación para 10 ejercicios (2 por cada tipo). Sin cambios de esquema SQL (`content_json` es `LONGTEXT`).
 - `Vista General por Bloque CEFR y Paginación (20/pág)` — En `/dashboard` (`LessonService::DASHBOARD_PREVIEW_LIMIT = 3`) cada bloque CEFR muestra máximo 3 clases de vista previa y enlaza a la nueva vista dedicada `GET /levels/{level}` (`DashboardController::showLevel`, `views/learning/level_lessons.php`), respaldada por consultas paginadas SQL (`LIMIT`/`OFFSET`) en `LessonRepository::findPublishedByLevelPaginated()` y `getLevelProgressStats()` con 20 clases por página (`LessonService::LEVEL_LESSONS_PER_PAGE = 20`). Estilos añadidos en `assets/css/main.css` (`.fp-lesson-list`, `.fp-lesson-row`, `.fp-level-more`, `.fp-pagination`).
+
 - `Rediseño Interactivo y Simplificación Visual (Estudiantes)` — Se redujo la sobrecarga de tarjetas de texto y se hicieron interactivas las vistas estudiantiles sin aumentar hits al servidor:
   - `HomeController` + `views/home/landing.php`: Hero dividido con mini-prueba interactiva en vivo (`data-landing-demo`, 3 retos con explicación instantánea y audio TTS), flujo visual horizontal de 3 pasos y explorador CEFR con pestañas interactivas (`A1`–`B2`), chips de temas y ejemplos con botón de escucha (`data-speak-text`).
   - `views/learning/dashboard.php`: Banner de foco con recomendación automática de "Tu siguiente clase", barra de herramientas rápidas, tarjetas clicables de acceso directo por nivel CEFR (`GET /levels/{level}`) con barra de progreso y vista previa del nivel actual en filas clicables (`.fp-path-item`).
@@ -97,3 +98,4 @@
   - `views/learning/flashcards.php` + `views/partials/navbar.php`: Métricas compactas en línea, secciones secundarias colapsables (`<details>`) para mantener el foco en el repaso y resaltado de ruta activa (`.is-active`) en la barra de navegación.
   - `assets/css/main.css`, `assets/css/exercises.css` y `assets/js/app.js`: Nuevos estilos responsivos y controladores `initTabGroups`, `initSpeakButtons`, `initLandingDemo` e `initLessonFilter`.
   - Modo oscuro existente de `main` integrado en `develop` (`views/layouts/main.php`, `views/layouts/admin.php`, `views/partials/navbar.php`, `assets/js/app.js`, `assets/css/main.css`, `assets/css/exercises.css` y `assets/css/admin.css`), incluyendo compatibilidad oscura para los nuevos componentes interactivos.
+

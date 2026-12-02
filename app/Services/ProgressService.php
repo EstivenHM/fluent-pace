@@ -42,6 +42,46 @@ final class ProgressService
     }
 
     /**
+     * Determines how much Spanish support (translations, hints, explanations)
+     * should be shown in a lesson based on level and whether A2 is completed.
+     *
+     * @return array{mode: string, a2_completed: bool, hide_spanish: bool, collapsible_spanish: bool, label: string}
+     */
+    public function getSpanishSupportPolicy(int $userId, string $lessonLevel): array
+    {
+        $level = strtoupper(trim($lessonLevel));
+        $a2Completed = $this->progress->hasCompletedLevel($userId, 'A2');
+
+        if ($a2Completed) {
+            return [
+                'mode' => 'immersion',
+                'a2_completed' => true,
+                'hide_spanish' => true,
+                'collapsible_spanish' => false,
+                'label' => 'Modo inmersión (A2 completado)',
+            ];
+        }
+
+        if (in_array($level, ['B1', 'B2'], true)) {
+            return [
+                'mode' => 'reduced',
+                'a2_completed' => false,
+                'hide_spanish' => false,
+                'collapsible_spanish' => true,
+                'label' => 'Apoyo en español reducido (' . $level . ')',
+            ];
+        }
+
+        return [
+            'mode' => 'full',
+            'a2_completed' => false,
+            'hide_spanish' => false,
+            'collapsible_spanish' => false,
+            'label' => '',
+        ];
+    }
+
+    /**
      * @param array<int, mixed> $flashcards
      * @return array{ok: bool, status?: int, error?: string, score?: int, is_completed?: bool, progress?: array<string, mixed>, streak?: array<string, mixed>, flashcards_synced?: int, next_lesson_slug?: ?string}
      */

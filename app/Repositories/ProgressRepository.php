@@ -27,6 +27,34 @@ final class ProgressRepository
         return is_array($row) ? $row : null;
     }
 
+    public function hasCompletedLevel(int $userId, string $cefrLevel): bool
+    {
+        $sql = 'SELECT
+                    COUNT(l.id) AS total_lessons,
+                    SUM(CASE WHEN p.is_completed = 1 THEN 1 ELSE 0 END) AS completed_lessons
+                FROM lessons l
+                LEFT JOIN user_lesson_progress p
+                    ON p.lesson_id = l.id AND p.user_id = :user_id
+                WHERE l.is_published = 1
+                  AND l.cefr_level = :cefr_level';
+
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute([
+            'user_id' => $userId,
+            'cefr_level' => strtoupper(trim($cefrLevel)),
+        ]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!is_array($row)) {
+            return false;
+        }
+
+        $total = (int) ($row['total_lessons'] ?? 0);
+        $completed = (int) ($row['completed_lessons'] ?? 0);
+
+        return $total > 0 && $completed >= $total;
+    }
+
     /**
      * @return array{current_streak: int, longest_streak: int, last_activity_date: ?string}
      */

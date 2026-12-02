@@ -3,7 +3,9 @@
 
     window.FluentPaceEngine = window.FluentPaceEngine || {};
 
-    function renderFallbackSpeech(container, exercise, onResult) {
+    function renderFallbackSpeech(container, exercise, onResult, options) {
+        var support = (options && options.spanishSupport) ? options.spanishSupport : {};
+        var hideSpanish = Boolean(support.hide_spanish);
         var wrapper = document.createElement('div');
         wrapper.className = 'fp-exercise-card';
 
@@ -35,7 +37,7 @@
 
         wrapper.appendChild(badge);
         wrapper.appendChild(prompt);
-        if (exercise.translation) {
+        if (exercise.translation && !hideSpanish) {
             wrapper.appendChild(translation);
         }
         wrapper.appendChild(note);
@@ -205,10 +207,16 @@
                 nextBtn.focus();
             }
 
+            var exerciseOptions = {
+                spanishSupport: (payload && typeof payload.spanishSupport === 'object' && payload.spanishSupport)
+                    ? payload.spanishSupport
+                    : {}
+            };
+
             if (typeof renderer === 'function') {
-                renderer(stage, exercise, handleResult);
+                renderer(stage, exercise, handleResult, exerciseOptions);
             } else if (exercise.type === 'listening_speaking') {
-                renderFallbackSpeech(stage, exercise, handleResult);
+                renderFallbackSpeech(stage, exercise, handleResult, exerciseOptions);
             } else {
                 handleResult({ isCorrect: true });
             }
