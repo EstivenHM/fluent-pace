@@ -1,0 +1,47 @@
+name: Deploy to Hosting (FTP)
+
+on:
+  # Despliegue manual desde la pestaña "Actions" de GitHub (botón "Run workflow")
+  workflow_dispatch:
+  # Despliegue automático al hacer push o merge a la rama main
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: deploy-hosting
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Subir archivos al hosting
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Sincronizar archivos vía FTP/FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          # InfinityFree usa /htdocs/ por defecto; en cPanel suele ser /public_html/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || '/htdocs/' }}
+          protocol: ftps
+          security: loose
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/database/**
+            **/config/app.php
+            **/config/database.php
+            **/AI_CONTEXT.md
+            **/README.md
+            **/LICENSE
+            **/*.md
+            **/*.sql
+            **/*.log
