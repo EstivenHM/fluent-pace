@@ -102,3 +102,21 @@
     background-color: var(--fp-success-soft);
     color: #14532d;
 }
+
+/* Dark Mode Admin Overrides */
+:root[data-theme="dark"] .fp-admin-bar {
+    background-color: #020617;
+    border-bottom-color: #1e293b;
+}
+
+:root[data-theme="dark"] .fp-status-pending {
+    color: #fcd34d;
+}
+
+:root[data-theme="dark"] .fp-status-reviewed {
+    color: #93c5fd;
+}
+
+:root[data-theme="dark"] .fp-status-resolved {
+    color: #bbf7d0;
+}

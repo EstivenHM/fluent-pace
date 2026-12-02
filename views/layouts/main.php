@@ -17,6 +17,16 @@ $title = isset($pageTitle) && $pageTitle !== ''
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?= Csrf::metaTag() ?>
     <title><?= $title ?></title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('fp_theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
     <link rel="stylesheet" href="<?= View::e(View::asset('css/main.css')) ?>">
     <?php if (!empty($extraCss) && is_array($extraCss)): ?>
         <?php foreach ($extraCss as $cssPath): ?>

@@ -43,15 +43,15 @@ if ($totalPages <= 7) {
 }
 ?>
 <div class="fp-stack">
-    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+    <div class="fp-topbar-row">
         <a class="fp-btn fp-btn-secondary fp-btn-sm" href="<?= View::e(View::url('/dashboard')) ?>">
             &larr; Volver a Mis lecciones
         </a>
 
-        <nav class="fp-actions" style="gap: 0.4rem;" aria-label="Cambiar de bloque CEFR">
+        <nav class="fp-level-switcher" aria-label="Cambiar de bloque CEFR">
             <?php foreach ($allLevels as $lvlCode => $lvlMeta): ?>
                 <a
-                    class="fp-btn fp-btn-sm <?= $lvlCode === $code ? 'fp-btn-primary' : 'fp-btn-secondary' ?>"
+                    class="fp-pill-link <?= $lvlCode === $code ? 'is-active' : '' ?>"
                     href="<?= View::e(View::url('/levels/' . $lvlCode)) ?>"
                     <?= $lvlCode === $code ? 'aria-current="page"' : '' ?>
                 >
@@ -72,9 +72,9 @@ if ($totalPages <= 7) {
             <p class="fp-card-text"><?= View::e($description) ?></p>
         </div>
 
-        <div style="min-width: 210px;">
+        <div style="min-width: 220px;">
             <div style="display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 0.35rem;">
-                <span>Progreso del bloque</span>
+                <span>Progreso del nivel</span>
                 <strong><?= View::e($completed) ?> / <?= View::e($total) ?> (<?= View::e($percent) ?>%)</strong>
             </div>
             <div class="fp-progress-track" aria-label="Progreso del bloque <?= View::e($code) ?>">
@@ -83,57 +83,86 @@ if ($totalPages <= 7) {
         </div>
     </section>
 
-    <section class="fp-card fp-stack" aria-labelledby="level-list-heading">
-        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem;">
-            <h2 class="fp-section-title" id="level-list-heading" style="margin: 0; font-size: 1.15rem;">
-                Lista general de clases (<?= View::e($total) ?>)
-            </h2>
-            <?php if ($total > 0): ?>
-                <span class="fp-pagination-info">
-                    Mostrando <?= View::e($startItem) ?>–<?= View::e($endItem) ?> de <?= View::e($total) ?>
-                    <?php if ($totalPages > 1): ?>
-                        &middot; Página <?= View::e($currentPage) ?> de <?= View::e($totalPages) ?>
-                    <?php endif; ?>
-                </span>
+    <section class="fp-card fp-stack" data-lesson-filter-root aria-labelledby="level-list-heading">
+        <div class="fp-filter-header">
+            <div>
+                <h2 class="fp-section-title" id="level-list-heading" style="margin: 0; font-size: 1.15rem;">
+                    Clases del bloque <?= View::e($code) ?> (<?= View::e($total) ?>)
+                </h2>
+                <?php if ($total > 0): ?>
+                    <span class="fp-pagination-info">
+                        Mostrando <?= View::e($startItem) ?>–<?= View::e($endItem) ?> de <?= View::e($total) ?>
+                        <?php if ($totalPages > 1): ?>
+                            &middot; Página <?= View::e($currentPage) ?> de <?= View::e($totalPages) ?>
+                        <?php endif; ?>
+                    </span>
+                <?php endif; ?>
+            </div>
+
+            <?php if ($lessons !== []): ?>
+                <div class="fp-filter-controls">
+                    <div class="fp-filter-pills" role="group" aria-label="Filtrar por estado">
+                        <button type="button" class="fp-pill-btn is-active" data-filter-status="all">Todas</button>
+                        <button type="button" class="fp-pill-btn" data-filter-status="pending">Pendientes</button>
+                        <button type="button" class="fp-pill-btn" data-filter-status="done">Completadas</button>
+                    </div>
+                    <input
+                        type="search"
+                        class="fp-input fp-search-input"
+                        placeholder="Buscar tema..."
+                        aria-label="Buscar clase en esta página"
+                        data-filter-search
+                    >
+                </div>
             <?php endif; ?>
         </div>
 
         <?php if ($lessons === []): ?>
             <p class="fp-card-text">No hay clases publicadas en el bloque <?= View::e($code) ?> todavía.</p>
         <?php else: ?>
-            <div class="fp-lesson-list">
+            <div class="fp-path-list" data-filter-list>
                 <?php foreach ($lessons as $item): ?>
                     <?php
                     $isDone = !empty($item['is_completed']);
                     $attempts = (int) ($item['attempts_count'] ?? 0);
                     $bestScore = (int) ($item['best_score'] ?? 0);
+                    $statusKey = $isDone ? 'done' : 'pending';
+                    $stateClass = $isDone ? 'is-done' : ($attempts > 0 ? 'is-next' : 'is-pending');
+                    $searchHaystack = mb_strtolower($item['title'] . ' ' . $item['summary']);
                     ?>
-                    <article class="fp-lesson-row">
-                        <div class="fp-lesson-row-main">
-                            <div class="fp-lesson-row-meta">
-                                <span class="fp-help-text" style="margin: 0; font-weight: 700;">
-                                    Clase #<?= View::e($item['sort_order']) ?>
-                                </span>
-                                <?php if ($isDone): ?>
-                                    <span class="fp-badge fp-badge-accent">Completada &bull; <?= View::e($bestScore) ?>%</span>
-                                <?php elseif ($attempts > 0): ?>
-                                    <span class="fp-badge fp-badge-streak">En progreso &bull; Mejor: <?= View::e($bestScore) ?>%</span>
-                                <?php else: ?>
-                                    <span class="fp-badge">Nueva</span>
-                                <?php endif; ?>
-                            </div>
-                            <h3 class="fp-lesson-row-title"><?= View::e($item['title']) ?></h3>
-                            <p class="fp-card-text"><?= View::e($item['summary']) ?></p>
+                    <a
+                        class="fp-path-item <?= $stateClass ?>"
+                        href="<?= View::e(View::url('/lessons/' . $item['slug'])) ?>"
+                        data-filter-item
+                        data-item-status="<?= View::e($statusKey) ?>"
+                        data-item-text="<?= View::e($searchHaystack) ?>"
+                    >
+                        <span class="fp-path-node" aria-hidden="true">
+                            <?= $isDone ? '&#10003;' : View::e($item['sort_order']) ?>
+                        </span>
+
+                        <div class="fp-path-body">
+                            <span class="fp-path-title"><?= View::e($item['title']) ?></span>
+                            <span class="fp-path-summary"><?= View::e($item['summary']) ?></span>
                         </div>
 
-                        <div class="fp-lesson-row-action">
-                            <a class="fp-btn <?= $isDone ? 'fp-btn-secondary' : 'fp-btn-primary' ?> fp-btn-sm" href="<?= View::e(View::url('/lessons/' . $item['slug'])) ?>">
-                                <?= $isDone ? 'Repasar' : 'Comenzar' ?>
-                            </a>
+                        <div class="fp-path-meta">
+                            <?php if ($isDone): ?>
+                                <span class="fp-badge fp-badge-accent"><?= View::e($bestScore) ?>%</span>
+                            <?php elseif ($attempts > 0): ?>
+                                <span class="fp-badge fp-badge-streak">Mejor: <?= View::e($bestScore) ?>%</span>
+                            <?php else: ?>
+                                <span class="fp-path-tag">Nueva</span>
+                            <?php endif; ?>
+                            <span class="fp-path-arrow" aria-hidden="true">&rarr;</span>
                         </div>
-                    </article>
+                    </a>
                 <?php endforeach; ?>
             </div>
+
+            <p class="fp-card-text" data-filter-empty hidden>
+                No se encontraron clases con ese filtro en esta página.
+            </p>
 
             <?php if ($totalPages > 1): ?>
                 <nav class="fp-pagination" aria-label="Paginación de clases del bloque <?= View::e($code) ?>">

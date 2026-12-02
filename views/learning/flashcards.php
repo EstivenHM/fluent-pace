@@ -29,50 +29,44 @@ $payloadJson = json_encode(
 <div class="fp-stack">
     <section class="fp-card fp-profile-header">
         <div>
-            <span class="fp-badge fp-badge-accent">Vocabulario personal</span>
-            <h1 class="fp-section-title" style="margin-top: 0.45rem; margin-bottom: 0.2rem;">Mis Flashcards</h1>
+            <div class="fp-metric-pills" style="margin-bottom: 0.4rem;">
+                <span class="fp-badge fp-badge-streak">
+                    Por repasar: <strong data-fc-count-review><?= View::e((int) $counts['review_later']) ?></strong>
+                </span>
+                <span class="fp-badge fp-badge-accent">
+                    Dominadas: <strong data-fc-count-mastered><?= View::e((int) $counts['mastered']) ?></strong>
+                </span>
+                <span class="fp-badge">
+                    Total: <strong data-fc-count-total><?= View::e((int) $counts['total']) ?></strong>
+                </span>
+            </div>
+            <h1 class="fp-section-title" style="margin-bottom: 0.15rem;">Mis Flashcards</h1>
             <p class="fp-card-text">
-                Repasa las palabras guardadas de tus lecciones y toca cualquiera para escucharla en el diccionario.
+                Toca una tarjeta para descubrir su significado o abre el diccionario para escucharla.
             </p>
         </div>
 
         <div class="fp-actions">
             <a class="fp-btn fp-btn-secondary fp-btn-sm" href="<?= View::e(View::url('/dashboard')) ?>">
-                &larr; Volver a lecciones
+                &larr; Lecciones
             </a>
         </div>
     </section>
 
-    <section class="fp-grid fp-grid-3" aria-label="Resumen de flashcards">
-        <article class="fp-card fp-stat-card">
-            <span class="fp-stat-value" data-fc-count-review><?= View::e((int) $counts['review_later']) ?></span>
-            <span class="fp-stat-label">Por repasar luego</span>
-        </article>
-        <article class="fp-card fp-stat-card">
-            <span class="fp-stat-value" data-fc-count-mastered><?= View::e((int) $counts['mastered']) ?></span>
-            <span class="fp-stat-label">Dominadas</span>
-        </article>
-        <article class="fp-card fp-stat-card">
-            <span class="fp-stat-value" data-fc-count-total><?= View::e((int) $counts['total']) ?></span>
-            <span class="fp-stat-label">Total en tu mazo</span>
-        </article>
-    </section>
-
-    <div class="fp-actions" role="navigation" aria-label="Filtrar tarjetas">
-        <a class="fp-btn fp-btn-sm <?= $activeFilter === null ? 'fp-btn-primary' : 'fp-btn-secondary' ?>" href="<?= View::e(View::url('/flashcards')) ?>">
-            Todas
-        </a>
-        <a class="fp-btn fp-btn-sm <?= $activeFilter === 'review_later' ? 'fp-btn-primary' : 'fp-btn-secondary' ?>" href="<?= View::e(View::url('/flashcards?status=review_later')) ?>">
-            Por repasar
-        </a>
-        <a class="fp-btn fp-btn-sm <?= $activeFilter === 'mastered' ? 'fp-btn-primary' : 'fp-btn-secondary' ?>" href="<?= View::e(View::url('/flashcards?status=mastered')) ?>">
-            Dominadas
-        </a>
-    </div>
-
     <section class="fp-card fp-stack" data-flashcard-deck>
-        <div class="fp-practice-topbar">
-            <h2 class="fp-section-title" style="margin: 0;">Modo repaso</h2>
+        <div class="fp-topbar-row">
+            <div class="fp-filter-pills" role="navigation" aria-label="Filtrar tarjetas">
+                <a class="fp-pill-link <?= $activeFilter === null ? 'is-active' : '' ?>" href="<?= View::e(View::url('/flashcards')) ?>">
+                    Todas
+                </a>
+                <a class="fp-pill-link <?= $activeFilter === 'review_later' ? 'is-active' : '' ?>" href="<?= View::e(View::url('/flashcards?status=review_later')) ?>">
+                    Por repasar
+                </a>
+                <a class="fp-pill-link <?= $activeFilter === 'mastered' ? 'is-active' : '' ?>" href="<?= View::e(View::url('/flashcards?status=mastered')) ?>">
+                    Dominadas
+                </a>
+            </div>
+
             <button type="button" class="fp-btn fp-btn-primary fp-btn-sm" data-fc-sync-btn hidden>
                 Guardar cambios (0)
             </button>
@@ -89,9 +83,13 @@ $payloadJson = json_encode(
         <p class="fp-help-text" data-fc-sync-status style="margin: 0;"></p>
     </section>
 
-    <section class="fp-card" aria-labelledby="add-card-heading">
-        <h2 class="fp-section-title" id="add-card-heading">Agregar palabra a tu mazo</h2>
-        <form class="fp-grid fp-grid-3" data-fc-add-form style="align-items: end; margin-top: 0.75rem;">
+    <details class="fp-card fp-collapsible" <?= $cards === [] ? 'open' : '' ?>>
+        <summary class="fp-collapsible-summary">
+            <span>+ Agregar palabra nueva a tu mazo</span>
+            <span class="fp-collapsible-hint">Opcional</span>
+        </summary>
+
+        <form class="fp-grid fp-grid-3" data-fc-add-form style="align-items: end; margin-top: 1rem;">
             <div class="fp-form-group" style="margin-bottom: 0;">
                 <label class="fp-label" for="fc-word">Palabra en inglés</label>
                 <input class="fp-input" type="text" id="fc-word" name="word" maxlength="100" placeholder="Ej. reliable" required>
@@ -114,12 +112,16 @@ $payloadJson = json_encode(
                 <button type="submit" class="fp-btn fp-btn-primary">Agregar</button>
             </div>
         </form>
-    </section>
+    </details>
 
     <?php if ($cards !== []): ?>
-        <section class="fp-card fp-stack" aria-labelledby="saved-cards-heading">
-            <h2 class="fp-section-title" id="saved-cards-heading" style="margin: 0;">Listado de vocabulario</h2>
-            <div class="fp-grid fp-grid-2">
+        <details class="fp-card fp-collapsible">
+            <summary class="fp-collapsible-summary">
+                <span>Ver lista completa de vocabulario (<?= View::e(count($cards)) ?>)</span>
+                <span class="fp-collapsible-hint">Toca para expandir</span>
+            </summary>
+
+            <div class="fp-grid fp-grid-2" style="margin-top: 1rem;">
                 <?php foreach ($cards as $card): ?>
                     <article class="fp-example-item" style="flex-direction: row; justify-content: space-between; align-items: center; gap: 0.75rem;">
                         <div>
@@ -140,7 +142,7 @@ $payloadJson = json_encode(
                     </article>
                 <?php endforeach; ?>
             </div>
-        </section>
+        </details>
     <?php endif; ?>
 </div>
 
