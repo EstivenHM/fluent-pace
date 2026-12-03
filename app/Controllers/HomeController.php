@@ -16,40 +16,59 @@ final class HomeController
             [
                 'code' => 'A1',
                 'name' => 'Principiante',
-                'description' => 'Saludos, presente simple, vocabulario cotidiano y primeras oraciones.',
+                'tagline' => 'Tus primeras conversaciones reales',
+                'skills' => ['Saludos y presentaciones', 'Presente simple', 'Vocabulario cotidiano'],
+                'sample_en' => 'Hi! I study English at my own pace every day.',
+                'sample_es' => '¡Hola! Estudio inglés a mi propio ritmo todos los días.',
+                'difficulty' => 1,
             ],
             [
                 'code' => 'A2',
                 'name' => 'Elemental',
-                'description' => 'Rutinas, pasado simple, comparativos y conversaciones prácticas.',
+                'tagline' => 'Cuenta tu día y resuelve situaciones',
+                'skills' => ['Pasado simple', 'Comparativos', 'Viajes y compras'],
+                'sample_en' => 'Yesterday I ordered coffee and practiced with a friend.',
+                'sample_es' => 'Ayer pedí un café y practiqué con un amigo.',
+                'difficulty' => 2,
             ],
             [
                 'code' => 'B1',
                 'name' => 'Intermedio',
-                'description' => 'Tiempos perfectos, condicionales, phrasal verbs y comprensión auditiva.',
+                'tagline' => 'Expresa opiniones, planes y experiencias',
+                'skills' => ['Tiempos perfectos', 'Condicionales', 'Phrasal verbs'],
+                'sample_en' => 'If I practice a little each morning, I feel more confident.',
+                'sample_es' => 'Si practico un poco cada mañana, me siento más seguro.',
+                'difficulty' => 3,
             ],
             [
                 'code' => 'B2',
                 'name' => 'Intermedio Alto',
-                'description' => 'Estructuras complejas, voz pasiva, matices de vocabulario y fluidez oral.',
+                'tagline' => 'Fluidez profesional y matices naturales',
+                'skills' => ['Voz pasiva', 'Registro formal', 'Debate y fluidez oral'],
+                'sample_en' => 'Clear explanations make complex grammar much easier to apply.',
+                'sample_es' => 'Las explicaciones claras hacen mucho más fácil aplicar gramática compleja.',
+                'difficulty' => 4,
             ],
         ];
 
-        $features = [
+        $steps = [
             [
-                'badge' => 'Sin cronómetros',
-                'title' => 'Aprende a tu ritmo real',
-                'description' => 'Lee la explicación breve antes de practicar y resuelve ejercicios sin relojes estresantes.',
+                'number' => '1',
+                'title' => 'Elige tu nivel',
+                'hint' => 'Empieza en A1 o salta directo a tu nivel CEFR.',
+                'icon' => 'compass',
             ],
             [
-                'badge' => '5 modos interactivos',
-                'title' => 'Práctica variada en cada bloque',
-                'description' => 'Opción múltiple con el porqué de cada respuesta, completar espacios, armar oraciones, flashcards y voz.',
+                'number' => '2',
+                'title' => 'Lee lo esencial',
+                'hint' => 'Explicación breve en español con ejemplos con audio.',
+                'icon' => 'book',
             ],
             [
-                'badge' => '100% gratuito',
-                'title' => 'Audio, pronunciación y diccionario',
-                'description' => 'Escucha a velocidad normal o lenta, practica pronunciación y consulta fonética IPA sin suscripciones.',
+                'number' => '3',
+                'title' => 'Practica sin prisas',
+                'hint' => 'Ejercicios variados, flashcards y voz sin cronómetro.',
+                'icon' => 'spark',
             ],
         ];
 
@@ -57,7 +76,7 @@ final class HomeController
             'pageTitle' => 'Aprende inglés gratis y a tu propio ritmo',
             'isAuthenticated' => Session::isAuthenticated(),
             'levels' => $levels,
-            'features' => $features,
+            'steps' => $steps,
         ]);
     }
 }

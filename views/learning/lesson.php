@@ -24,6 +24,18 @@ $nextLessonUrl = is_string($nextSlug) && $nextSlug !== ''
     ? View::url('/lessons/' . $nextSlug)
     : null;
 
+$theoryTabs = [];
+if ($keyRules !== []) {
+    $theoryTabs[] = ['id' => 'rules', 'label' => 'Reglas clave', 'count' => count($keyRules)];
+}
+if ($examples !== []) {
+    $theoryTabs[] = ['id' => 'examples', 'label' => 'Ejemplos con audio', 'count' => count($examples)];
+}
+if ($vocabulary !== []) {
+    $theoryTabs[] = ['id' => 'vocab', 'label' => 'Vocabulario', 'count' => count($vocabulary)];
+}
+$firstTabId = $theoryTabs[0]['id'] ?? null;
+
 $payloadJson = json_encode(
     [
         'lessonId' => (int) $lesson['id'],
@@ -39,9 +51,9 @@ $payloadJson = json_encode(
 );
 ?>
 <div class="fp-lesson-shell fp-stack">
-    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+    <div class="fp-topbar-row">
         <a class="fp-btn fp-btn-secondary fp-btn-sm" href="<?= View::e(View::url('/dashboard')) ?>">
-            &larr; Volver al mapa
+            &larr; Mis lecciones
         </a>
 
         <div class="fp-actions" style="align-items: center; gap: 0.5rem;">
@@ -51,75 +63,144 @@ $payloadJson = json_encode(
             <?php endif; ?>
             <?php if (is_array($progress)): ?>
                 <span class="fp-badge fp-badge-accent">
-                    Mejor puntaje: <?= View::e((int) $progress['best_score']) ?>%
+                    Mejor: <?= View::e((int) $progress['best_score']) ?>%
                 </span>
             <?php endif; ?>
         </div>
     </div>
 
-    <header class="fp-card">
-        <h1 class="fp-section-title" style="margin-bottom: 0.35rem;"><?= View::e($lesson['title']) ?></h1>
+    <header class="fp-lesson-header">
+        <h1 class="fp-lesson-title"><?= View::e($lesson['title']) ?></h1>
         <p class="fp-card-text"><?= View::e($lesson['summary']) ?></p>
+
+        <ol class="fp-lesson-steps" aria-label="Etapas de la lección">
+            <li class="fp-lesson-step is-active" data-lesson-step="theory">
+                <span class="fp-lesson-step-dot">1</span>
+                <span>Teoría breve</span>
+            </li>
+            <li class="fp-lesson-step" data-lesson-step="practice">
+                <span class="fp-lesson-step-dot">2</span>
+                <span>Práctica (<?= View::e(count($exercises)) ?>)</span>
+            </li>
+            <li class="fp-lesson-step" data-lesson-step="summary">
+                <span class="fp-lesson-step-dot">3</span>
+                <span>Resultado</span>
+            </li>
+        </ol>
     </header>
 
     <section class="fp-card fp-stack" data-lesson-theory>
-        <div>
-            <span class="fp-badge fp-badge-accent">Paso 1 &middot; Explicación breve</span>
-            <p style="margin: 0.75rem 0 0;"><?= View::e($theory['intro'] ?? '') ?></p>
-        </div>
-
-        <?php if ($keyRules !== []): ?>
-            <div>
-                <h2 class="fp-card-title" style="margin-top: 0;">Reglas clave</h2>
-                <ul class="fp-rules-list">
-                    <?php foreach ($keyRules as $rule): ?>
-                        <li><?= View::e($rule) ?></li>
-                    <?php endforeach; ?>
-                </ul>
+        <?php if (!empty($theory['intro'])): ?>
+            <div class="fp-theory-intro">
+                <p style="margin: 0;"><?= View::e($theory['intro']) ?></p>
             </div>
         <?php endif; ?>
 
-        <?php if ($examples !== []): ?>
-            <div>
-                <h2 class="fp-card-title" style="margin-top: 0;">Ejemplos</h2>
-                <div class="fp-examples-grid">
-                    <?php foreach ($examples as $example): ?>
-                        <?php if (is_array($example)): ?>
-                            <?php $esText = trim((string) ($example['es'] ?? '')); ?>
-                            <div class="fp-example-item">
-                                <strong><?= View::e($example['en'] ?? '') ?></strong>
-                                <?php if ($esText !== '' && !$hideSpanish): ?>
-                                    <?php if ($collapsibleSpanish): ?>
-                                        <details class="fp-es-toggle">
-                                            <summary>Ver traducción</summary>
-                                            <span><?= View::e($esText) ?></span>
-                                        </details>
-                                    <?php else: ?>
-                                        <span><?= View::e($esText) ?></span>
-                                    <?php endif; ?>
+
+        <?php if ($theoryTabs !== []): ?>
+            <div class="fp-theory-tabs" data-tabs-group="lesson-theory">
+                <div class="fp-pill-tabs" role="tablist" aria-label="Secciones de la explicación">
+                    <?php foreach ($theoryTabs as $tab): ?>
+                        <?php $isFirst = $tab['id'] === $firstTabId; ?>
+                        <button
+                            type="button"
+                            class="fp-pill-btn <?= $isFirst ? 'is-active' : '' ?>"
+                            role="tab"
+                            id="tab-theory-<?= View::e($tab['id']) ?>"
+                            aria-selected="<?= $isFirst ? 'true' : 'false' ?>"
+                            aria-controls="panel-theory-<?= View::e($tab['id']) ?>"
+                            data-tab-trigger="<?= View::e($tab['id']) ?>"
+                        >
+                            <?= View::e($tab['label']) ?>
+                            <span class="fp-pill-count"><?= View::e($tab['count']) ?></span>
+                        </button>
+
+                    <?php endforeach; ?>
+                </div>
+
+                <?php if ($keyRules !== []): ?>
+                    <div
+                        class="fp-theory-panel"
+                        role="tabpanel"
+                        id="panel-theory-rules"
+                        aria-labelledby="tab-theory-rules"
+                        data-tab-panel="rules"
+                        <?= $firstTabId === 'rules' ? '' : 'hidden' ?>
+                    >
+                        <ol class="fp-rules-cards">
+                            <?php foreach ($keyRules as $idx => $rule): ?>
+                                <li class="fp-rule-row">
+                                    <span class="fp-rule-num" aria-hidden="true"><?= View::e($idx + 1) ?></span>
+                                    <span><?= View::e($rule) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ol>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($examples !== []): ?>
+                    <div
+                        class="fp-theory-panel"
+                        role="tabpanel"
+                        id="panel-theory-examples"
+                        aria-labelledby="tab-theory-examples"
+                        data-tab-panel="examples"
+                        <?= $firstTabId === 'examples' ? '' : 'hidden' ?>
+                    >
+                        <div class="fp-examples-grid">
+                            <?php foreach ($examples as $example): ?>
+                                <?php if (is_array($example)): ?>
+                                    <?php $enText = (string) ($example['en'] ?? ''); ?>
+                                    <div class="fp-example-item fp-example-audio">
+                                        <div class="fp-example-copy">
+                                            <strong><?= View::e($enText) ?></strong>
+                                            <span><?= View::e($example['es'] ?? '') ?></span>
+                                        </div>
+                                        <?php if ($enText !== ''): ?>
+                                            <button
+                                                type="button"
+                                                class="fp-btn fp-btn-secondary fp-btn-sm fp-speak-btn"
+                                                data-speak-text="<?= View::e($enText) ?>"
+                                                aria-label="Escuchar: <?= View::e($enText) ?>"
+                                            >
+                                                <span aria-hidden="true">&#128266;</span> Escuchar
+                                            </button>
+                                        <?php endif; ?>
+                                    </div>
                                 <?php endif; ?>
-                            </div>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
-                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($vocabulary !== []): ?>
+                    <div
+                        class="fp-theory-panel"
+                        role="tabpanel"
+                        id="panel-theory-vocab"
+                        aria-labelledby="tab-theory-vocab"
+                        data-tab-panel="vocab"
+                        <?= $firstTabId === 'vocab' ? '' : 'hidden' ?>
+                    >
+                        <p class="fp-help-text" style="margin: 0 0 0.65rem;">
+                            Toca cualquier palabra para ver su pronunciación IPA, audio y definición.
+                        </p>
+                        <div class="fp-vocab-list">
+                            <?php foreach ($vocabulary as $word): ?>
+                                <button type="button" class="fp-vocab-chip" data-vocab-word="<?= View::e($word) ?>">
+                                    <?= View::e($word) ?>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
 
-        <?php if ($vocabulary !== []): ?>
-            <div>
-                <h2 class="fp-card-title" style="margin-top: 0;">Vocabulario de la lección</h2>
-                <div class="fp-vocab-list">
-                    <?php foreach ($vocabulary as $word): ?>
-                        <span class="fp-vocab-chip" data-vocab-word="<?= View::e($word) ?>"><?= View::e($word) ?></span>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        <?php endif; ?>
-
-        <div class="fp-actions" style="padding-top: 0.5rem;">
+        <div class="fp-theory-cta">
             <?php if ($exercises !== []): ?>
-                <button type="button" class="fp-btn fp-btn-primary" data-start-practice>
-                    Comenzar práctica sin límite de tiempo (<?= View::e(count($exercises)) ?> ejercicios)
+                <button type="button" class="fp-btn fp-btn-primary fp-btn-lg fp-btn-full" data-start-practice>
+                    Comenzar práctica sin límite de tiempo (<?= View::e(count($exercises)) ?> ejercicios) &rarr;
                 </button>
             <?php else: ?>
                 <p class="fp-card-text">Esta lección aún no tiene ejercicios cargados.</p>
@@ -129,8 +210,12 @@ $payloadJson = json_encode(
 
     <section class="fp-card fp-stack" data-lesson-practice hidden>
         <div class="fp-practice-topbar">
-            <span class="fp-help-text" style="margin: 0;" data-progress-label>Ejercicio 1 de <?= View::e(count($exercises)) ?></span>
-            <button type="button" class="fp-btn fp-btn-secondary fp-btn-sm" data-back-to-theory>Ver explicación</button>
+            <span class="fp-help-text" style="margin: 0; font-weight: 600;" data-progress-label>
+                Ejercicio 1 de <?= View::e(count($exercises)) ?>
+            </span>
+            <button type="button" class="fp-btn fp-btn-secondary fp-btn-sm" data-back-to-theory>
+                Ver teoría
+            </button>
         </div>
 
         <div class="fp-progress-track">

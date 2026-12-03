@@ -322,6 +322,241 @@
         }
     }
 
+    function initTabGroups() {
+        var groups = document.querySelectorAll('[data-tabs-group]');
+        groups.forEach(function (group) {
+            var triggers = Array.prototype.slice.call(group.querySelectorAll('[data-tab-trigger]'));
+            var panels = Array.prototype.slice.call(group.querySelectorAll('[data-tab-panel]'));
+            if (triggers.length === 0 || panels.length === 0) {
+                return;
+            }
+
+            function activate(targetId) {
+                triggers.forEach(function (btn) {
+                    var active = btn.getAttribute('data-tab-trigger') === targetId;
+                    btn.classList.toggle('is-active', active);
+                    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+
+                panels.forEach(function (panel) {
+                    var active = panel.getAttribute('data-tab-panel') === targetId;
+                    panel.hidden = !active;
+                });
+            }
+
+            triggers.forEach(function (btn, idx) {
+                btn.addEventListener('click', function () {
+                    activate(btn.getAttribute('data-tab-trigger'));
+                });
+
+                btn.addEventListener('keydown', function (event) {
+                    var nextIdx = null;
+                    if (event.key === 'ArrowRight') {
+                        nextIdx = (idx + 1) % triggers.length;
+                    } else if (event.key === 'ArrowLeft') {
+                        nextIdx = (idx - 1 + triggers.length) % triggers.length;
+                    }
+                    if (nextIdx !== null) {
+                        event.preventDefault();
+                        triggers[nextIdx].focus();
+                        activate(triggers[nextIdx].getAttribute('data-tab-trigger'));
+                    }
+                });
+            });
+        });
+    }
+
+    function initSpeakButtons() {
+        document.addEventListener('click', function (event) {
+            var btn = event.target && event.target.closest ? event.target.closest('[data-speak-text]') : null;
+            if (!btn) {
+                return;
+            }
+            var text = btn.getAttribute('data-speak-text') || '';
+            if (text.trim() === '') {
+                return;
+            }
+
+            document.querySelectorAll('.fp-speak-btn.is-speaking').forEach(function (el) {
+                el.classList.remove('is-speaking');
+            });
+
+            btn.classList.add('is-speaking');
+            var started = speakText(text, {
+                rate: 0.95,
+                onEnd: function () {
+                    btn.classList.remove('is-speaking');
+                },
+                onError: function () {
+                    btn.classList.remove('is-speaking');
+                }
+            });
+
+            if (!started) {
+                btn.classList.remove('is-speaking');
+            }
+        });
+    }
+
+    function initLandingDemo() {
+        var root = document.querySelector('[data-landing-demo]');
+        if (!root) {
+            return;
+        }
+
+        var items = [
+            {
+                question: 'Completa la frase: "She ___ coffee every morning."',
+                options: ['drink', 'drinks', 'drinking'],
+                answer: 1,
+                speak: 'She drinks coffee every morning.',
+                explanation: 'Con he/she/it en presente simple agregamos -s al verbo: "She drinks".'
+            },
+            {
+                question: '¿Cómo dices "Ayer fui al parque" en inglés?',
+                options: ['Yesterday I go to the park.', 'Yesterday I went to the park.', 'Yesterday I going to the park.'],
+                answer: 1,
+                speak: 'Yesterday I went to the park.',
+                explanation: '"Went" es el pasado simple irregular de "go".'
+            },
+            {
+                question: 'Elige la opción más natural: "I am looking forward ___ you."',
+                options: ['to see', 'seeing', 'to seeing'],
+                answer: 2,
+                speak: 'I am looking forward to seeing you.',
+                explanation: 'Después de "look forward to" siempre usamos el verbo con -ing.'
+            }
+        ];
+
+        var counterEl = root.querySelector('[data-demo-counter]');
+        var questionEl = root.querySelector('[data-demo-question]');
+        var optionsBox = root.querySelector('[data-demo-options]');
+        var feedbackEl = root.querySelector('[data-demo-feedback]');
+        var speakBtn = root.querySelector('[data-demo-speak]');
+        var nextBtn = root.querySelector('[data-demo-next]');
+
+        var index = 0;
+        var answered = false;
+
+        function render() {
+            var current = items[index];
+            answered = false;
+
+            if (counterEl) {
+                counterEl.textContent = (index + 1) + ' / ' + items.length;
+            }
+            if (questionEl) {
+                questionEl.textContent = current.question;
+            }
+            if (feedbackEl) {
+                feedbackEl.hidden = true;
+                feedbackEl.className = 'fp-demo-feedback';
+                feedbackEl.textContent = '';
+            }
+            if (optionsBox) {
+                optionsBox.innerHTML = '';
+                current.options.forEach(function (label, optIdx) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'fp-demo-opt';
+                    btn.textContent = label;
+                    btn.addEventListener('click', function () {
+                        if (answered) {
+                            return;
+                        }
+                        answered = true;
+                        var isCorrect = optIdx === current.answer;
+                        var allButtons = optionsBox.querySelectorAll('.fp-demo-opt');
+                        allButtons.forEach(function (b, bIdx) {
+                            b.disabled = true;
+                            if (bIdx === current.answer) {
+                                b.classList.add('is-correct');
+                            } else if (bIdx === optIdx && !isCorrect) {
+                                b.classList.add('is-wrong');
+                            }
+                        });
+
+                        if (feedbackEl) {
+                            feedbackEl.hidden = false;
+                            feedbackEl.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+                            feedbackEl.textContent = (isCorrect ? '¡Exacto! ' : 'Casi: ') + current.explanation;
+                        }
+                    });
+                    optionsBox.appendChild(btn);
+                });
+            }
+        }
+
+        if (speakBtn) {
+            speakBtn.addEventListener('click', function () {
+                speakText(items[index].speak, { rate: 0.95 });
+            });
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', function () {
+                index = (index + 1) % items.length;
+                render();
+            });
+        }
+
+        render();
+    }
+
+    function initLessonFilter() {
+        var root = document.querySelector('[data-lesson-filter-root]');
+        if (!root) {
+            return;
+        }
+
+        var items = Array.prototype.slice.call(root.querySelectorAll('[data-filter-item]'));
+        var statusBtns = Array.prototype.slice.call(root.querySelectorAll('[data-filter-status]'));
+        var searchInput = root.querySelector('[data-filter-search]');
+        var emptyMsg = root.querySelector('[data-filter-empty]');
+        if (items.length === 0) {
+            return;
+        }
+
+        var activeStatus = 'all';
+        var query = '';
+
+        function applyFilter() {
+            var visibleCount = 0;
+            items.forEach(function (item) {
+                var itemStatus = item.getAttribute('data-item-status') || 'pending';
+                var itemText = item.getAttribute('data-item-text') || '';
+                var matchesStatus = activeStatus === 'all' || itemStatus === activeStatus;
+                var matchesQuery = query === '' || itemText.indexOf(query) !== -1;
+                var show = matchesStatus && matchesQuery;
+                item.hidden = !show;
+                if (show) {
+                    visibleCount++;
+                }
+            });
+
+            if (emptyMsg) {
+                emptyMsg.hidden = visibleCount > 0;
+            }
+        }
+
+        statusBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                activeStatus = btn.getAttribute('data-filter-status') || 'all';
+                statusBtns.forEach(function (b) {
+                    b.classList.toggle('is-active', b === btn);
+                });
+                applyFilter();
+            });
+        });
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                query = String(searchInput.value || '').trim().toLowerCase();
+                applyFilter();
+            });
+        }
+    }
+
     window.FluentPace = {
         getCsrfToken: getCsrfToken,
         apiRequest: apiRequest,
@@ -348,5 +583,11 @@
     document.addEventListener('DOMContentLoaded', function () {
         initThemeToggle();
         initMobileNav();
+
+        initTabGroups();
+        initSpeakButtons();
+        initLandingDemo();
+        initLessonFilter();
+
     });
 })();

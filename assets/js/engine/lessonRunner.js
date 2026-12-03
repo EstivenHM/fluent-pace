@@ -96,6 +96,15 @@
             theorySection.hidden = sectionName !== 'theory';
             practiceSection.hidden = sectionName !== 'practice';
             summarySection.hidden = sectionName !== 'summary';
+
+            var order = { theory: 0, practice: 1, summary: 2 };
+            var activeIdx = order[sectionName] !== undefined ? order[sectionName] : 0;
+            document.querySelectorAll('[data-lesson-step]').forEach(function (stepEl) {
+                var key = stepEl.getAttribute('data-lesson-step');
+                var stepIdx = order[key] !== undefined ? order[key] : 0;
+                stepEl.classList.toggle('is-active', stepIdx === activeIdx);
+                stepEl.classList.toggle('is-done', stepIdx < activeIdx);
+            });
         }
 
         function updateProgressBar() {
