@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Core\AiAccess;
 use App\Core\Csrf;
+use App\Core\Feature;
 use App\Core\Session;
 use App\Core\View;
 
@@ -16,6 +18,10 @@ $title = isset($pageTitle) && $pageTitle !== ''
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?= Csrf::metaTag() ?>
+    <?php if (Feature::enabled('pwa_offline')): ?>
+        <link rel="manifest" href="<?= View::e(View::url('/manifest.webmanifest')) ?>">
+        <meta name="theme-color" content="#2563eb">
+    <?php endif; ?>
     <title><?= $title ?></title>
     <script>
         (function () {
@@ -49,6 +55,10 @@ $title = isset($pageTitle) && $pageTitle !== ''
     <?php if (Session::isAuthenticated()): ?>
         <?php View::partial('partials/dictionary_drawer'); ?>
         <script src="<?= View::e(View::asset('js/dictionary.js')) ?>" defer></script>
+        <?php $aiProxyConfig = AiAccess::currentClientConfig(); ?>
+        <?php if ($aiProxyConfig !== null): ?>
+            <script type="application/json" id="fp-ai-proxy-config"><?= json_encode($aiProxyConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) ?></script>
+        <?php endif; ?>
     <?php endif; ?>
 
     <script src="<?= View::e(View::asset('js/app.js')) ?>" defer></script>
@@ -56,6 +66,25 @@ $title = isset($pageTitle) && $pageTitle !== ''
         <?php foreach ($extraJs as $jsPath): ?>
             <script src="<?= View::e(View::asset((string) $jsPath)) ?>" defer></script>
         <?php endforeach; ?>
+    <?php endif; ?>
+    <?php if (Feature::enabled('pwa_offline')): ?>
+        <script>
+            (function () {
+                if (!('serviceWorker' in navigator)) {
+                    return;
+                }
+                var swUrl = <?= json_encode(View::url('/sw.js'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) ?>;
+                var swScope = <?= json_encode(View::url('/'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) ?>;
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register(swUrl, { scope: swScope }).catch(function () {});
+                });
+                window.addEventListener('online', function () {
+                    if (navigator.serviceWorker.controller) {
+                        navigator.serviceWorker.controller.postMessage({ type: 'FP_FLUSH_QUEUE' });
+                    }
+                });
+            })();
+        </script>
     <?php endif; ?>
 </body>
 </html>

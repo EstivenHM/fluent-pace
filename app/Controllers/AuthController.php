@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Feature;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
@@ -90,6 +91,10 @@ final class AuthController
         }
 
         Session::flash('success', '¡Cuenta creada! Bienvenido a Fluent Pace.');
+        if (Feature::enabled('placement_test')) {
+            Response::redirect('/placement');
+            return;
+        }
         Response::redirect('/dashboard');
     }
 

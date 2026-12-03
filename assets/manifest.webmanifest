@@ -1,0 +1,12 @@
+{
+  "name": "Fluent Pace",
+  "short_name": "Fluent Pace",
+  "description": "Aprende inglés a tu propio ritmo con lecciones prácticas y ejercicios interactivos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#2563eb",
+  "background_color": "#f8fafc",
+  "lang": "es",
+  "icons": []
+}

@@ -14,4 +14,8 @@ return [
         'lifetime' => 7200,
         'samesite' => 'Lax',
     ],
+    // Optional Cloudflare Worker AI bridge (see cloudflare-worker/README.md)
+    'ai_proxy_url' => 'fluent-pace-ai.mendozahsteven.workers.dev
+',
+    'ai_proxy_secret' => 'ManzanaNaranja2026!',
 ];

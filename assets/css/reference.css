@@ -1,0 +1,457 @@
+/* Grammar Reference Sheets & Irregular Verbs Practice */
+
+.fp-ref-hero,
+.fp-ref-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+}
+
+.fp-ref-title {
+    margin: 0.25rem 0 0;
+    font-size: 1.65rem;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+}
+
+.fp-ref-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.fp-ref-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.fp-ref-tab {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.42rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--fp-border);
+    background-color: var(--fp-surface);
+    color: var(--fp-text-muted);
+    font-size: 0.86rem;
+    font-weight: 600;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.fp-ref-tab:hover {
+    background-color: var(--fp-surface-muted);
+    color: var(--fp-text);
+    text-decoration: none;
+}
+
+.fp-ref-tab.is-active {
+    background-color: var(--fp-primary-soft);
+    border-color: var(--fp-primary);
+    color: var(--fp-primary-hover);
+}
+
+.fp-ref-anchors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+/* Overview cards */
+.fp-ref-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.fp-ref-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.fp-ref-card-footer {
+    margin-top: auto;
+    padding-top: 0.75rem;
+}
+
+/* Reference tables */
+.fp-ref-table-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+.fp-ref-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.fp-ref-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 640px;
+    font-size: 0.92rem;
+}
+
+.fp-ref-table th,
+.fp-ref-table td {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--fp-border);
+}
+
+.fp-ref-table thead th {
+    background-color: var(--fp-surface-muted);
+    color: var(--fp-text);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.fp-ref-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.fp-ref-table tbody tr:hover {
+    background-color: var(--fp-surface-muted);
+}
+
+.fp-ref-table code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.86rem;
+    padding: 0.12rem 0.35rem;
+    border-radius: 0.35rem;
+    background-color: var(--fp-surface-muted);
+    color: var(--fp-text);
+}
+
+.fp-ref-term {
+    display: block;
+    font-size: 0.98rem;
+    color: var(--fp-text);
+}
+
+.fp-ref-sub {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.82rem;
+    color: var(--fp-text-muted);
+}
+
+.fp-ref-formulas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.fp-ref-formulas li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+}
+
+.fp-ref-sign {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    border-radius: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.fp-ref-sign.is-pos {
+    background-color: var(--fp-success-soft);
+    color: var(--fp-success);
+}
+
+.fp-ref-sign.is-neg {
+    background-color: var(--fp-danger-soft);
+    color: var(--fp-danger);
+}
+
+.fp-ref-sign.is-q {
+    background-color: var(--fp-primary-soft);
+    color: var(--fp-primary);
+}
+
+.fp-ref-cell-text {
+    margin: 0 0 0.35rem;
+}
+
+.fp-ref-markers {
+    display: block;
+    font-size: 0.84rem;
+    color: var(--fp-text-muted);
+}
+
+.fp-ref-example-en {
+    margin: 0;
+    font-weight: 600;
+    color: var(--fp-text);
+}
+
+.fp-ref-example-es {
+    margin: 0.2rem 0 0;
+    font-size: 0.85rem;
+    color: var(--fp-text-muted);
+}
+
+.fp-ref-tip {
+    border-left: 4px solid var(--fp-accent);
+}
+
+/* Prepositions pyramid cards */
+.fp-prep-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+}
+
+.fp-prep-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.3rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.fp-prep-tag.is-in {
+    background-color: var(--fp-primary-soft);
+    color: var(--fp-primary-hover);
+}
+
+.fp-prep-tag.is-on {
+    background-color: var(--fp-accent-soft);
+    color: var(--fp-accent);
+}
+
+.fp-prep-tag.is-at {
+    background-color: var(--fp-streak-soft);
+    color: var(--fp-streak);
+}
+
+/* Irregular Verbs Quiz Widget */
+.fp-iv-quiz {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.fp-iv-quiz-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.fp-iv-scores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.fp-iv-score-pill {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 0.6rem;
+    background-color: var(--fp-surface-muted);
+    border: 1px solid var(--fp-border);
+}
+
+.fp-iv-score-label {
+    font-size: 0.8rem;
+    color: var(--fp-text-muted);
+    font-weight: 600;
+}
+
+.fp-iv-score-val {
+    font-size: 1.05rem;
+    color: var(--fp-primary);
+}
+
+.fp-iv-prompt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 1rem 1.15rem;
+    border-radius: var(--fp-radius);
+    background-color: var(--fp-surface-muted);
+    border: 1px solid var(--fp-border);
+}
+
+.fp-iv-prompt-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.fp-iv-prompt-label {
+    width: 100%;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--fp-text-muted);
+    font-weight: 700;
+}
+
+.fp-iv-base {
+    font-size: 1.75rem;
+    line-height: 1.1;
+    color: var(--fp-text);
+}
+
+.fp-iv-meaning {
+    font-size: 0.98rem;
+    color: var(--fp-text-muted);
+}
+
+.fp-iv-form .fp-input.is-correct {
+    border-color: var(--fp-success);
+    background-color: var(--fp-success-soft);
+}
+
+.fp-iv-form .fp-input.is-wrong {
+    border-color: var(--fp-danger);
+    background-color: var(--fp-danger-soft);
+}
+
+.fp-iv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 0.25rem;
+}
+
+.fp-iv-feedback {
+    padding: 0.8rem 1rem;
+    border-radius: var(--fp-radius);
+    border: 1px solid var(--fp-border);
+    font-size: 0.93rem;
+    font-weight: 500;
+}
+
+.fp-iv-feedback.is-success {
+    background-color: var(--fp-success-soft);
+    border-color: var(--fp-success);
+    color: #14532d;
+}
+
+.fp-iv-feedback.is-error {
+    background-color: var(--fp-danger-soft);
+    border-color: var(--fp-danger);
+    color: #7f1d1d;
+}
+
+.fp-iv-feedback.is-info {
+    background-color: var(--fp-primary-soft);
+    border-color: var(--fp-primary);
+    color: #1e3a8a;
+}
+
+:root[data-theme="dark"] .fp-iv-feedback.is-success {
+    color: #bbf7d0;
+}
+
+:root[data-theme="dark"] .fp-iv-feedback.is-error {
+    color: #fecaca;
+}
+
+:root[data-theme="dark"] .fp-iv-feedback.is-info {
+    color: #bfdbfe;
+}
+
+:root[data-theme="dark"] .fp-badge-accent {
+    color: #5eead4;
+}
+
+/* Filter toolbar */
+.fp-ref-toolbar {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.fp-ref-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.fp-ref-pill {
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--fp-border);
+    background-color: var(--fp-surface);
+    color: var(--fp-text-muted);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.fp-ref-pill:hover {
+    background-color: var(--fp-surface-muted);
+    color: var(--fp-text);
+}
+
+.fp-ref-pill.is-active {
+    background-color: var(--fp-primary);
+    border-color: var(--fp-primary);
+    color: #ffffff;
+}
+
+.fp-ref-count {
+    margin: 0 0 0.75rem;
+}
+
+.fp-ref-empty {
+    margin: 0;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    color: var(--fp-text-muted);
+}
+
+@media (min-width: 640px) {
+    .fp-ref-title {
+        font-size: 2rem;
+    }
+
+    .fp-ref-nav {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .fp-iv-quiz-head {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .fp-ref-toolbar {
+        grid-template-columns: 1.2fr 1fr;
+        align-items: end;
+    }
+}

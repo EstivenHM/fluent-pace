@@ -44,7 +44,8 @@ final class FeedbackService
         string $category,
         string $subject,
         string $message,
-        ?string $lessonReference = null
+        ?string $lessonReference = null,
+        ?string $exerciseKey = null
     ): array {
         $lastTs = (int) Session::get(self::SESSION_LAST_KEY, 0);
         if ($lastTs > 0 && (time() - $lastTs) < self::COOLDOWN_SECONDS) {
@@ -69,7 +70,21 @@ final class FeedbackService
         $cleanRef = $lessonReference !== null ? trim($lessonReference) : '';
         $refValue = $cleanRef !== '' ? mb_substr($cleanRef, 0, 120) : null;
 
-        $id = $this->feedback->create($userId, $cleanCategory, $cleanSubject, $cleanMessage, $refValue);
+        $cleanExerciseKey = $exerciseKey !== null
+            ? preg_replace('/[^a-zA-Z0-9]/', '', trim($exerciseKey))
+            : '';
+        $exerciseKeyValue = ($cleanExerciseKey !== null && $cleanExerciseKey !== '')
+            ? substr($cleanExerciseKey, 0, 16)
+            : null;
+
+        $id = $this->feedback->create(
+            $userId,
+            $cleanCategory,
+            $cleanSubject,
+            $cleanMessage,
+            $refValue,
+            $exerciseKeyValue
+        );
         Session::set(self::SESSION_LAST_KEY, time());
 
         return ['ok' => true, 'id' => $id];

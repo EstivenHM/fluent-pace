@@ -101,6 +101,20 @@ final class UserRepository
         ]);
     }
 
+    public function updateCurrentLevel(int $userId, string $level): bool
+    {
+        $stmt = Database::connection()->prepare(
+            'UPDATE users
+             SET current_level = :current_level
+             WHERE id = :id'
+        );
+
+        return $stmt->execute([
+            'current_level' => $level,
+            'id' => $userId,
+        ]);
+    }
+
     public function updatePasswordHash(int $userId, string $passwordHash): void
     {
         $stmt = Database::connection()->prepare(
@@ -157,6 +171,64 @@ final class UserRepository
             'practiced_lessons' => is_array($lessonStats) ? (int) $lessonStats['practiced_lessons'] : 0,
             'mastered_flashcards' => $flashcardCount,
         ];
+    }
+
+    public function hasAiAccess(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+
+        try {
+            $stmt = Database::connection()->prepare(
+                'SELECT ai_access_enabled FROM users WHERE id = :id LIMIT 1'
+            );
+            $stmt->execute(['id' => $userId]);
+            $value = $stmt->fetchColumn();
+
+            return (int) $value === 1;
+        } catch (Throwable $exception) {
+            return false;
+        }
+    }
+
+    public function setAiAccess(int $userId, bool $enabled): bool
+    {
+        $stmt = Database::connection()->prepare(
+            'UPDATE users SET ai_access_enabled = :enabled WHERE id = :id'
+        );
+
+        return $stmt->execute([
+            'enabled' => $enabled ? 1 : 0,
+            'id' => $userId,
+        ]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function findAllForAdmin(?string $search = null): array
+    {
+        $cleanSearch = $search !== null ? trim($search) : '';
+        if ($cleanSearch !== '') {
+            $like = '%' . $cleanSearch . '%';
+            $stmt = Database::connection()->prepare(
+                'SELECT id, display_name, email, role, current_level, ai_access_enabled, last_login_at, created_at
+                 FROM users
+                 WHERE display_name LIKE :q1 OR email LIKE :q2
+                 ORDER BY ai_access_enabled DESC, created_at DESC, id DESC'
+            );
+            $stmt->execute(['q1' => $like, 'q2' => $like]);
+        } else {
+            $stmt = Database::connection()->prepare(
+                'SELECT id, display_name, email, role, current_level, ai_access_enabled, last_login_at, created_at
+                 FROM users
+                 ORDER BY ai_access_enabled DESC, created_at DESC, id DESC'
+            );
+            $stmt->execute();
+        }
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function deleteById(int $userId): bool

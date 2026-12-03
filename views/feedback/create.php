@@ -6,7 +6,8 @@ use App\Core\Csrf;
 use App\Core\View;
 
 $oldValues = is_array($old ?? null) ? $old : [];
-$selectedCategory = (string) ($oldValues['category'] ?? 'suggestion');
+$selectedCategory = (string) ($categoryPrefill ?? $oldValues['category'] ?? 'suggestion');
+$exerciseKeyValue = trim((string) ($exercisePrefill ?? $oldValues['exercise_key'] ?? ''));
 $categoryLabels = is_array($categories ?? null) ? $categories : [];
 $statusLabelsMap = is_array($statusLabels ?? null) ? $statusLabels : [];
 $historyItems = is_array($history ?? null) ? $history : [];
@@ -74,6 +75,14 @@ $historyItems = is_array($history ?? null) ? $history : [];
                         placeholder="Ej. a1-present-simple-daily-routines"
                     >
                 </div>
+
+                <input type="hidden" name="exercise_key" value="<?= View::e($exerciseKeyValue) ?>">
+                <?php if ($exerciseKeyValue !== ''): ?>
+                    <div class="fp-form-group" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                        <span class="fp-badge fp-badge-accent">Ejercicio: <?= View::e($exerciseKeyValue) ?></span>
+                        <span class="fp-help-text" style="margin: 0;">Se adjuntará automáticamente la referencia del ejercicio reportado.</span>
+                    </div>
+                <?php endif; ?>
 
                 <div class="fp-form-group">
                     <label class="fp-label" for="fb-message">Mensaje</label>

@@ -1,0 +1,96 @@
+.fp-error-sentence {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    border-radius: var(--fp-radius);
+    border: 1px solid var(--fp-border);
+    background-color: var(--fp-surface-muted);
+}
+
+.fp-error-word {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.5rem 0.85rem;
+    border: 2px solid var(--fp-border);
+    border-radius: var(--fp-radius);
+    background-color: var(--fp-surface);
+    color: var(--fp-text);
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    box-shadow: var(--fp-shadow-sm);
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.fp-error-word:hover:not(:disabled) {
+    border-color: var(--fp-primary);
+    background-color: var(--fp-primary-soft);
+}
+
+.fp-error-word:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.fp-error-word:disabled {
+    cursor: default;
+}
+
+.fp-error-word.is-correct {
+    border-color: var(--fp-success);
+    background-color: var(--fp-success-soft);
+    color: #14532d;
+}
+
+.fp-error-word.is-wrong {
+    border-color: var(--fp-danger);
+    background-color: var(--fp-danger-soft);
+    color: #7f1d1d;
+}
+
+.fp-error-word.is-error-reveal {
+    border-color: var(--fp-streak);
+    background-color: var(--fp-streak-soft);
+    color: #78350f;
+    text-decoration: underline wavy var(--fp-danger);
+    text-underline-offset: 3px;
+}
+
+.fp-error-correction {
+    margin-top: 0.45rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.fp-error-old {
+    opacity: 0.8;
+}
+
+.fp-error-new {
+    font-weight: 700;
+}
+
+.fp-error-explanation {
+    margin: 0.45rem 0 0;
+}
+
+/* Dark Mode Overrides */
+:root[data-theme="dark"] .fp-error-word.is-correct {
+    border-color: rgba(34, 197, 94, 0.55);
+    color: #bbf7d0;
+}
+
+:root[data-theme="dark"] .fp-error-word.is-wrong {
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fecaca;
+}
+
+:root[data-theme="dark"] .fp-error-word.is-error-reveal {
+    border-color: rgba(245, 158, 11, 0.6);
+    color: #fde68a;
+}

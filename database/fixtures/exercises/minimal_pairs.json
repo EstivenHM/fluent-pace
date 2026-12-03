@@ -1,0 +1,6 @@
+{
+  "type": "minimal_pairs",
+  "pair": ["ship", "sheep"],
+  "target": 1,
+  "tip": "En \"ship\" la vocal /ɪ/ es corta y relajada; en \"sheep\" la vocal /iː/ es más larga y tensa (como una \"i\" estirada)."
+}

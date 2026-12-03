@@ -9,6 +9,7 @@ use App\Core\Session;
 use App\Core\View;
 use App\Services\LessonService;
 use App\Services\ProgressService;
+use App\Services\Widgets\WidgetRegistry;
 
 final class DashboardController
 {
@@ -30,12 +31,16 @@ final class DashboardController
 
         $catalog = $this->lessonService->getDashboardCatalog($userId);
         $streak = $this->progressService->getDashboardSummary($userId);
+        $widgets = WidgetRegistry::collect('dashboard', $userId);
+        $widgetCss = WidgetRegistry::collectCss('dashboard');
 
         View::render('learning/dashboard', [
             'pageTitle' => 'Mis lecciones',
             'user' => $user,
             'catalog' => $catalog,
             'streak' => $streak,
+            'widgets' => $widgets,
+            'extraCss' => $widgetCss,
         ]);
     }
 

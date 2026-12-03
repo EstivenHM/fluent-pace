@@ -1,0 +1,10 @@
+{
+  "type": "sentence_transform",
+  "source": "She works at a hospital.",
+  "instruction": "Reescribe la oración en forma negativa.",
+  "accepted_answers": [
+    "She doesn't work at a hospital.",
+    "She does not work at a hospital."
+  ],
+  "hint": "usa doesn't + verbo en forma base"
+}

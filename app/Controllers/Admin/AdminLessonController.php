@@ -8,6 +8,8 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
+use App\Services\Exercises\ExerciseTypeRegistry;
+use App\Services\Lessons\LessonTemplateRegistry;
 use App\Services\LessonService;
 
 final class AdminLessonController
@@ -28,13 +30,20 @@ final class AdminLessonController
             ? strtoupper(trim($level))
             : null;
 
-        $lessons = $this->lessonService->getAdminLessons($activeLevel);
+        $kind = $request->query('kind');
+        $activeKind = is_string($kind) && in_array(strtolower(trim($kind)), LessonService::ALLOWED_KINDS, true)
+            ? strtolower(trim($kind))
+            : null;
+
+        $lessons = $this->lessonService->getAdminLessons($activeLevel, $activeKind);
 
         View::render('admin/lessons_index', [
             'pageTitle' => 'Gestionar Lecciones',
             'lessons' => $lessons,
             'levels' => LessonService::ALLOWED_LEVELS,
             'activeLevel' => $activeLevel,
+            'kinds' => LessonService::KIND_META,
+            'activeKind' => $activeKind,
             'extraJs' => ['js/admin.js'],
         ], 'layouts/admin');
     }
@@ -44,9 +53,25 @@ final class AdminLessonController
         $old = Session::get(self::OLD_IMPORT_KEY, []);
         Session::remove(self::OLD_IMPORT_KEY);
 
+        $exerciseRegistry = ExerciseTypeRegistry::default();
+        $templateRegistry = LessonTemplateRegistry::default();
+
+        $registryPayload = [
+            'types' => $exerciseRegistry->toClientArray(true),
+            'templates' => $templateRegistry->toClientArray(true),
+            'kinds' => LessonService::KIND_META,
+        ];
+        $exerciseRegistryJson = json_encode(
+            $registryPayload,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        );
+
         View::render('admin/lessons_import', [
             'pageTitle' => 'Importar o Generar Lección',
             'levels' => LessonService::ALLOWED_LEVELS,
+            'allowedKinds' => LessonService::KIND_META,
+            'templates' => $templateRegistry->enabled(),
+            'exerciseRegistryJson' => is_string($exerciseRegistryJson) ? $exerciseRegistryJson : '{}',
             'levelContext' => $this->lessonService->getLevelPlanningContext(),
             'old' => is_array($old) ? $old : [],
             'extraJs' => ['js/admin.js'],
@@ -58,6 +83,7 @@ final class AdminLessonController
         $adminId = (int) Session::userId();
         $meta = [
             'cefr_level' => (string) $request->input('cefr_level', 'A1'),
+            'lesson_kind' => (string) $request->input('lesson_kind', 'lesson'),
             'title' => (string) $request->input('title', ''),
             'slug' => (string) $request->input('slug', ''),
             'summary' => (string) $request->input('summary', ''),
@@ -92,8 +118,10 @@ final class AdminLessonController
     {
         $level = (string) $request->input('cefr_level', 'A1');
         $topic = (string) $request->input('topic', '');
+        $template = (string) $request->input('template', 'classic');
+        $kind = (string) $request->input('lesson_kind', 'lesson');
 
-        $result = $this->lessonService->checkAiCache($level, $topic);
+        $result = $this->lessonService->checkAiCache($level, $topic, $template, $kind);
         Response::json($result, $result['ok'] ? 200 : 422);
     }
 

@@ -27,14 +27,31 @@ final class FeedbackController
         $old = Session::get(self::OLD_KEY, []);
         Session::remove(self::OLD_KEY);
 
-        $lessonPrefill = (string) ($request->query('lesson', $old['lesson_reference'] ?? ''));
+        $oldArray = is_array($old) ? $old : [];
+        $lessonPrefill = trim((string) $request->query('lesson', $oldArray['lesson_reference'] ?? ''));
+
+        $exerciseRaw = trim((string) $request->query('exercise', $oldArray['exercise_key'] ?? ''));
+        $exerciseSanitized = preg_replace('/[^a-zA-Z0-9]/', '', $exerciseRaw);
+        $exercisePrefill = $exerciseSanitized !== null ? substr($exerciseSanitized, 0, 16) : '';
+
+        $categoryQuery = trim((string) $request->query('category', ''));
+        $oldCategory = (string) ($oldArray['category'] ?? 'suggestion');
+        if ($categoryQuery !== '' && in_array($categoryQuery, FeedbackService::ALLOWED_CATEGORIES, true)) {
+            $categoryPrefill = $categoryQuery;
+        } elseif (in_array($oldCategory, FeedbackService::ALLOWED_CATEGORIES, true)) {
+            $categoryPrefill = $oldCategory;
+        } else {
+            $categoryPrefill = 'suggestion';
+        }
 
         View::render('feedback/create', [
             'pageTitle' => 'Enviar feedback',
             'categories' => FeedbackService::CATEGORY_LABELS,
             'statusLabels' => FeedbackService::STATUS_LABELS,
-            'old' => is_array($old) ? $old : [],
-            'lessonPrefill' => trim($lessonPrefill),
+            'old' => $oldArray,
+            'lessonPrefill' => $lessonPrefill,
+            'exercisePrefill' => $exercisePrefill,
+            'categoryPrefill' => $categoryPrefill,
             'history' => $this->feedbackService->getStudentHistory($userId),
         ]);
     }
@@ -46,13 +63,15 @@ final class FeedbackController
         $subject = (string) $request->input('subject', '');
         $message = (string) $request->input('message', '');
         $lessonRef = (string) $request->input('lesson_reference', '');
+        $exerciseKey = (string) $request->input('exercise_key', '');
 
         $result = $this->feedbackService->submitFeedback(
             $userId,
             $category,
             $subject,
             $message,
-            $lessonRef
+            $lessonRef,
+            $exerciseKey
         );
 
         if (!$result['ok']) {
@@ -61,6 +80,7 @@ final class FeedbackController
                 'subject' => $subject,
                 'message' => $message,
                 'lesson_reference' => $lessonRef,
+                'exercise_key' => $exerciseKey,
             ]);
             Session::flash('error', (string) ($result['error'] ?? 'No se pudo enviar tu mensaje.'));
             Response::redirect('/feedback');

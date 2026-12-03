@@ -29,6 +29,7 @@ final class LessonRepository
                 LEFT JOIN user_lesson_progress p
                     ON p.lesson_id = l.id AND p.user_id = :user_id
                 WHERE l.is_published = 1
+                  AND l.lesson_kind = \'lesson\'
                 ORDER BY FIELD(l.cefr_level, \'A1\', \'A2\', \'B1\', \'B2\'), l.sort_order ASC, l.id ASC';
 
         $stmt = Database::connection()->prepare($sql);
@@ -49,6 +50,7 @@ final class LessonRepository
                 LEFT JOIN user_lesson_progress p
                     ON p.lesson_id = l.id AND p.user_id = :user_id
                 WHERE l.is_published = 1
+                  AND l.lesson_kind = \'lesson\'
                   AND l.cefr_level = :cefr_level';
 
         $stmt = Database::connection()->prepare($sql);
@@ -84,6 +86,7 @@ final class LessonRepository
                 LEFT JOIN user_lesson_progress p
                     ON p.lesson_id = l.id AND p.user_id = :user_id
                 WHERE l.is_published = 1
+                  AND l.lesson_kind = \'lesson\'
                   AND l.cefr_level = :cefr_level
                 ORDER BY l.sort_order ASC, l.id ASC
                 LIMIT :limit OFFSET :offset';
@@ -100,7 +103,7 @@ final class LessonRepository
 
     public function findPublishedBySlug(string $slug): ?array
     {
-        $sql = 'SELECT id, slug, cefr_level, title, summary, sort_order, content_json
+        $sql = 'SELECT id, slug, lesson_kind, cefr_level, title, summary, sort_order, content_json
                 FROM lessons
                 WHERE slug = :slug AND is_published = 1
                 LIMIT 1';
@@ -114,7 +117,7 @@ final class LessonRepository
 
     public function findPublishedById(int $id): ?array
     {
-        $sql = 'SELECT id, slug, cefr_level, title, summary, sort_order, content_json
+        $sql = 'SELECT id, slug, lesson_kind, cefr_level, title, summary, sort_order, content_json
                 FROM lessons
                 WHERE id = :id AND is_published = 1
                 LIMIT 1';
@@ -126,11 +129,36 @@ final class LessonRepository
         return is_array($lesson) ? $lesson : null;
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function findPublishedByKind(string $kind, ?string $cefrLevel = null): array
+    {
+        $sql = 'SELECT id, slug, lesson_kind, cefr_level, title, summary, sort_order, content_json
+                FROM lessons
+                WHERE is_published = 1
+                  AND lesson_kind = :lesson_kind';
+
+        $params = ['lesson_kind' => $kind];
+        if ($cefrLevel !== null) {
+            $sql .= ' AND cefr_level = :cefr_level';
+            $params['cefr_level'] = $cefrLevel;
+        }
+
+        $sql .= " ORDER BY FIELD(cefr_level, 'A1', 'A2', 'B1', 'B2'), sort_order ASC, id ASC";
+
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function findNextLessonSlug(string $cefrLevel, int $sortOrder, int $currentId): ?string
     {
         $sql = 'SELECT slug
                 FROM lessons
                 WHERE is_published = 1
+                  AND lesson_kind = \'lesson\'
                   AND cefr_level = :cefr_level
                   AND (sort_order > :sort_order_gt OR (sort_order = :sort_order_eq AND id > :current_id))
                 ORDER BY sort_order ASC, id ASC
@@ -152,11 +180,12 @@ final class LessonRepository
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function findAllForAdmin(?string $levelFilter = null): array
+    public function findAllForAdmin(?string $levelFilter = null, ?string $kindFilter = null): array
     {
         $sql = 'SELECT
                     l.id,
                     l.slug,
+                    l.lesson_kind,
                     l.cefr_level,
                     l.title,
                     l.summary,
@@ -173,8 +202,12 @@ final class LessonRepository
             $sql .= ' AND l.cefr_level = :cefr_level';
             $params['cefr_level'] = $levelFilter;
         }
+        if ($kindFilter !== null) {
+            $sql .= ' AND l.lesson_kind = :lesson_kind';
+            $params['lesson_kind'] = $kindFilter;
+        }
 
-        $sql .= " GROUP BY l.id, l.slug, l.cefr_level, l.title, l.summary, l.sort_order, l.is_published, l.updated_at
+        $sql .= " GROUP BY l.id, l.slug, l.lesson_kind, l.cefr_level, l.title, l.summary, l.sort_order, l.is_published, l.updated_at
                   ORDER BY FIELD(l.cefr_level, 'A1', 'A2', 'B1', 'B2'), l.sort_order ASC, l.id DESC";
 
         $stmt = Database::connection()->prepare($sql);
@@ -191,14 +224,16 @@ final class LessonRepository
         int $sortOrder,
         string $contentJson,
         bool $isPublished,
-        ?int $createdBy
+        ?int $createdBy,
+        string $lessonKind = 'lesson'
     ): int {
         $stmt = Database::connection()->prepare(
             'INSERT INTO lessons
-                (slug, cefr_level, title, summary, sort_order, content_json, is_published, created_by)
+                (slug, lesson_kind, cefr_level, title, summary, sort_order, content_json, is_published, created_by)
              VALUES
-                (:slug, :cefr_level, :title, :summary, :sort_order, :content_json, :is_published, :created_by)
+                (:slug, :lesson_kind, :cefr_level, :title, :summary, :sort_order, :content_json, :is_published, :created_by)
              ON DUPLICATE KEY UPDATE
+                lesson_kind = VALUES(lesson_kind),
                 cefr_level = VALUES(cefr_level),
                 title = VALUES(title),
                 summary = VALUES(summary),
@@ -209,6 +244,7 @@ final class LessonRepository
 
         $stmt->execute([
             'slug' => $slug,
+            'lesson_kind' => $lessonKind,
             'cefr_level' => $cefrLevel,
             'title' => $title,
             'summary' => $summary,

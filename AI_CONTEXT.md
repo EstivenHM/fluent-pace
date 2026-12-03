@@ -37,25 +37,32 @@
 - `/index.php` — Punto de entrada único (`Bootstrap` + `Router` + manejador global de excepciones).
 - `/.htaccess` y `/.gitignore` — Reglas Apache (front-controller, bloqueo de carpetas privadas, compresión `mod_deflate`, caché estática) y exclusiones Git.
 - `/LICENSE` y `/README.md` — Licencia MIT y guía pública de instalación (XAMPP e InfinityFree).
-- `/config/` — `app.example.php`, `database.example.php` (contrapartes locales ignoradas en Git).
-- `/database/` — `schema.sql` (`InnoDB`, 8 tablas con `ON DELETE CASCADE`) y `seeds/initial_lessons.sql` (8 lecciones A1–B2).
-- `/app/Core/` — `Autoloader`, `Database`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `View`.
+- `/config/` — `app.example.php`, `database.example.php` (contrapartes locales ignoradas en Git), `features.php` (33 *feature flags* versionadas) y `navigation.php`.
+- `/routes/` — Rutas modulares (`00_core.php`, `20_review.php`, `21_practice.php`, `22_goals.php`, `30_admin_stats.php`, `31_exams.php`, `32_placement.php`, `40_reference.php`, `41_export.php`, `42_pwa.php`, `43_stories.php`, `50_writing.php`, `51_roleplay.php`).
+- `/bin/` — `check.php` (solo CLI, bloqueado por `.htaccess`: lint PHP recursivo, validación de tipos, fixtures, plantillas y migraciones).
+- `/cloudflare-worker/` — `worker.js` y `README.md` (puente Cloudflare Worker opcional con respaldo automático Groq → Gemini, verificación HMAC `X-FP-Token` y límite por usuario; bloqueado por `.htaccess`).
+- `/database/` — `schema.sql` (`InnoDB`, 12 tablas con `ON DELETE CASCADE`), `migrations/001–009_*.sql` (migraciones aditivas para instalaciones existentes), `fixtures/exercises/*.json` y `seeds/initial_lessons.sql`.
+- `/app/Core/` — `Autoloader`, `Database`, `Router`, `Request`, `Response`, `Session`, `Csrf`, `View`, `Feature`, `AiAccess`.
 - `/app/Middleware/` — `CsrfMiddleware`, `AuthMiddleware`, `GuestMiddleware`, `AdminMiddleware`.
-- `/app/Controllers/` — `HomeController`, `AuthController`, `ProfileController`, `DashboardController`, `LessonController`, `FlashcardController`, `FeedbackController` y `Admin/` (`AdminDashboardController`, `AdminLessonController`, `AdminFeedbackController`).
-- `/app/Services/` — `AuthService`, `ProfileService`, `LessonService`, `ProgressService`, `StreakService`, `FlashcardService`, `FeedbackService`, `AdminAnalyticsService`.
-- `/app/Repositories/` — `UserRepository`, `LessonRepository`, `ProgressRepository`, `StreakRepository`, `FlashcardRepository`, `FeedbackRepository`, `AnalyticsRepository`.
-- `/views/` — `layouts/` (`main`, `admin`), `partials/` (`navbar`, `footer`, `flash_messages`, `dictionary_drawer`), `home/landing.php`, `auth/` (`login`, `register`), `learning/` (`dashboard`, `level_lessons`, `lesson`, `flashcards`), `profile/index.php`, `feedback/create.php`, `admin/` (`dashboard`, `lessons_index`, `lessons_import`, `feedback_index`), `errors/` (`403`, `404`, `500`).
-- `/assets/css/` y `/assets/js/` — `main.css`, `exercises.css`, `admin.css`, `app.js`, `dictionary.js`, `admin.js` y `engine/` (`multipleChoice`, `fillBlanks`, `sentenceBuilder`, `flashcards`, `speechPractice`, `lessonRunner`).
+- `/app/Controllers/` — `HomeController`, `AuthController`, `ProfileController`, `DashboardController`, `LessonController`, `FlashcardController`, `FeedbackController`, `ReviewController`, `PracticeController`, `GoalController`, `ExamController`, `PlacementController`, `ReferenceController`, `ExportController`, `PwaController`, `StoryController`, `WritingController`, `RoleplayController` y `Admin/` (`AdminDashboardController`, `AdminLessonController`, `AdminFeedbackController`, `AdminStatsController`).
+- `/app/Services/` — `AuthService`, `ProfileService`, `LessonService`, `ProgressService`, `StreakService`, `FlashcardService`, `FeedbackService`, `AdminAnalyticsService`, `MistakeService`, `PracticeService`, `GoalService`, `AchievementService`, `PlacementService`, más registros autodescubiertos: `Exercises/` (`ExerciseTypeRegistry` + 13 `Types/*Type.php`), `Lessons/` (`LessonTemplateRegistry` + 5 `Templates/*Template.php`), `Completion/` (`CompletionHandlerRegistry` + `Handlers/*Handler.php`), `Widgets/` (`WidgetRegistry` + `*Provider.php`), `Srs/Sm2Scheduler.php`, `Achievements/catalog.php`.
+- `/app/Repositories/` — `UserRepository`, `LessonRepository`, `ProgressRepository`, `StreakRepository`, `FlashcardRepository`, `FeedbackRepository`, `AnalyticsRepository`, `MistakeRepository`, `PracticeRepository`, `GoalRepository`, `AchievementRepository`, `ExerciseStatsRepository`.
+- `/views/` — `layouts/` (`main`, `admin`), `partials/` (`navbar` con etiqueta `Beta 1.0.1.2`, `footer`, `flash_messages`, `dictionary_drawer`, `widgets/{dashboard,profile}/*`, `lesson_slots/{aside,after_summary}/*`), `home/landing.php`, `auth/`, `learning/` (`dashboard`, `level_lessons`, `lesson`, `flashcards`, `review`, `practice`, `exam`, `placement`, `stories`, `story`, `writing`, `roleplay`), `reference/` (`index`, `tenses`, `irregular_verbs`, `prepositions`, `phrasal_verbs`), `profile/index.php`, `feedback/create.php`, `admin/` (`dashboard`, `lessons_index`, `lessons_import`, `feedback_index`, `stats`), `errors/`.
+- `/assets/` — `manifest.webmanifest`, `css/` (`main.css`, `exercises.css`, `admin.css`, `reference.css`, `exercises/*.css`, `widgets/goals.css`) y `js/` (`app.js`, `dictionary.js`, `admin.js`, `ai-client.js`, `sw.js`, `engine/` con `hooks.js`, `lessonRunner.js` y 13 renderizadores, `features/` con `mistakesCollector`, `achievementToast`, `resultsCollector`, `reportExercise`, `dictionaryAddCard`, `lessonNotes`, `irregularVerbs`, `writingTutor`, `roleplay`, `explainAgain`, `pronunciationScore`).
 
 ## 4. Esquema de Base de Datos Activo (`InnoDB`, `utf8mb4`)
 - `users` (`id`, `display_name`, `email` UNIQUE, `password_hash`, `role`, `current_level`, `last_login_at`, timestamps)
-- `user_streaks` (`user_id` PK/FK CASCADE, `current_streak`, `longest_streak`, `last_activity_date`, `updated_at`)
+- `user_streaks` (`user_id` PK/FK CASCADE, `current_streak`, `longest_streak`, `last_activity_date`, `freezes_available`, `last_freeze_used_at`, `updated_at`)
 - `user_daily_activity` (`id`, `user_id` FK CASCADE, `activity_date`, `lessons_completed`, `exercises_solved`) — UNIQUE(`user_id`, `activity_date`)
-- `lessons` (`id`, `slug` UNIQUE, `cefr_level`, `title`, `summary`, `sort_order`, `content_json`, `is_published`, `created_by` FK SET NULL, timestamps)
+- `lessons` (`id`, `slug` UNIQUE, `lesson_kind`, `cefr_level`, `title`, `summary`, `sort_order`, `content_json`, `is_published`, `created_by` FK SET NULL, timestamps)
 - `user_lesson_progress` (`id`, `user_id` FK CASCADE, `lesson_id` FK CASCADE, `best_score`, `attempts_count`, `is_completed`, `first_completed_at`, `last_practiced_at`)
-- `user_flashcards` (`id`, `user_id` FK CASCADE, `word`, `translation_hint`, `cefr_level`, `status`, `review_count`, `last_reviewed_at`)
-- `feedback_messages` (`id`, `user_id` FK CASCADE, `category`, `subject`, `message`, `lesson_reference`, `status`, `created_at`, `resolved_at`)
+- `user_flashcards` (`id`, `user_id` FK CASCADE, `word`, `translation_hint`, `cefr_level`, `status`, `review_count`, `last_reviewed_at`, `ease_factor`, `interval_days`, `next_review_at`)
+- `feedback_messages` (`id`, `user_id` FK CASCADE, `category`, `subject`, `message`, `lesson_reference`, `exercise_key`, `status`, `created_at`, `resolved_at`)
 - `ai_generation_cache` (`id`, `prompt_hash` UNIQUE, `cefr_level`, `topic`, `generated_json`, `created_at`)
+- `user_exercise_mistakes` (`id`, `user_id` FK CASCADE, `lesson_id` FK CASCADE, `exercise_key`, `exercise_type`, `wrong_count`, `last_wrong_at`, `resolved_at`) — UNIQUE(`user_id`, `lesson_id`, `exercise_key`)
+- `user_goals` (`user_id` PK/FK CASCADE, `daily_lessons_goal`, `daily_exercises_goal`, `updated_at`)
+- `user_achievements` (`id`, `user_id` FK CASCADE, `achievement_key`, `unlocked_at`) — UNIQUE(`user_id`, `achievement_key`)
+- `exercise_stats` (`id`, `lesson_id` FK CASCADE, `exercise_key`, `exercise_type`, `attempts`, `wrong`, `updated_at`) — UNIQUE(`lesson_id`, `exercise_key`)
 
 ## 5. Rutas Web y Endpoints API Activos
 *(Se irán marcando como `[ACTIVO]` conforme avance la implementación)*
@@ -68,7 +75,17 @@
 - `[ACTIVO]` `GET /flashcards`, `POST /api/flashcards/sync` — Repaso de vocabulario en lote (`FlashcardController`)
 - `[ACTIVO]` `GET /profile`, `POST /profile/update`, `POST /profile/password`, `POST /profile/delete` — Perfil y borrado permanente (`ON DELETE CASCADE`) (`ProfileController`)
 - `[ACTIVO]` `GET /feedback`, `POST /feedback` — Buzón de feedback estudiantil (`FeedbackController`)
-- `[ACTIVO]` `GET /admin`, `GET /admin/lessons`, `GET/POST /admin/lessons/import`, `POST /admin/lessons/cache-check`, `POST /admin/lessons/{id}/toggle`, `POST /admin/lessons/{id}/delete`, `GET /admin/feedback`, `POST /admin/feedback/{id}/status` (`Admin\*Controller`)
+- `[ACTIVO]` `GET /admin`, `GET /admin/lessons`, `GET/POST /admin/lessons/import`, `POST /admin/lessons/cache-check`, `POST /admin/lessons/{id}/toggle`, `POST /admin/lessons/{id}/delete`, `GET /admin/feedback`, `POST /admin/feedback/{id}/status`, `GET /admin/stats`, `GET /admin/users`, `POST /admin/users/{id}/ai-toggle` (`Admin\*Controller`)
+- `[ACTIVO]` `GET /review`, `POST /api/review/complete` (`ReviewController`)
+- `[ACTIVO]` `GET /practice`, `GET /practice/{level}`, `POST /api/practice/complete` (`PracticeController`)
+- `[ACTIVO]` `POST /goals` (`GoalController`)
+- `[ACTIVO]` `GET /levels/{level}/checkpoint`, `POST /api/exams/{id}/complete` (`ExamController`)
+- `[ACTIVO]` `GET /placement`, `POST /api/placement/complete` (`PlacementController`)
+- `[ACTIVO]` `GET /reference`, `GET /reference/{topic}` (`ReferenceController`)
+- `[ACTIVO]` `GET /flashcards/export.csv`, `GET /flashcards/export.txt` (`ExportController`)
+- `[ACTIVO]` `GET /sw.js`, `GET /manifest.webmanifest` (`PwaController`)
+- `[ACTIVO]` `GET /stories`, `GET /stories/{slug}` (`StoryController`)
+- `[ACTIVO]` `GET /writing` (`WritingController`), `GET /roleplay` (`RoleplayController`)
 
 ## 6. Estado de Fases de Desarrollo
 - [x] **Fase 1:** Fundación, Core MVC/Capas, Seguridad y Base de Datos.
@@ -97,3 +114,5 @@
   - `views/learning/flashcards.php` + `views/partials/navbar.php`: Métricas compactas en línea, secciones secundarias colapsables (`<details>`) para mantener el foco en el repaso y resaltado de ruta activa (`.is-active`) en la barra de navegación.
   - `assets/css/main.css`, `assets/css/exercises.css` y `assets/js/app.js`: Nuevos estilos responsivos y controladores `initTabGroups`, `initSpeakButtons`, `initLandingDemo` e `initLessonFilter`.
   - Modo oscuro existente de `main` integrado en `develop` (`views/layouts/main.php`, `views/layouts/admin.php`, `views/partials/navbar.php`, `assets/js/app.js`, `assets/css/main.css`, `assets/css/exercises.css` y `assets/css/admin.css`), incluyendo compatibilidad oscura para los nuevos componentes interactivos.
+- `Beta 1.0.1.2 — Expansión Integral de Funciones de Estudio (Fases 0–6)` — Arquitectura extensible por registros autodescubiertos (`ExerciseTypeRegistry`, `LessonTemplateRegistry`, `CompletionHandlerRegistry`, `WidgetRegistry`), rutas modulares (`routes/*.php`), *feature flags* (`config/features.php`), `bin/check.php` y migraciones `001–008` consolidadas en `database/schema.sql`. Se agregaron 8 nuevos tipos de ejercicio (`dictation`, `error_spotting`, `matching_pairs`, `dialogue_order`, `reading_comprehension`, `sentence_transform`, `listen_choose`, `minimal_pairs`), 4 plantillas nuevas (`mixed_extended`, `reading`, `listening_pronunciation`, `exam`) y `lesson_kind` (`lesson`, `checkpoint`, `placement`, `story`); repetición espaciada SM-2, repaso de errores (`/review`), práctica mixta (`/practice`), meta diaria + calendario, logros, protector de racha, examen de bloque, prueba de nivel, estadísticas por ejercicio (`/admin/stats`), reporte de ejercicios, referencias gramaticales (`/reference`), añadir al mazo desde diccionario, notas locales, exportación CSV/Anki, PWA offline, historias graduadas (`/stories`), palabra del día y puntaje de pronunciación (Levenshtein). Etiqueta visible `Beta 1.0.1.2` en barra superior.
+- `Puente IA Cloudflare Worker y Control por Usuario` — Se añadió `cloudflare-worker/worker.js` + `cloudflare-worker/README.md` (respaldo automático Groq → Gemini, verificación de origen y token HMAC `X-FP-Token`, límite diario/minuto por usuario), migración `009_users_ai_access.sql` (`users.ai_access_enabled`), `App\Core\AiAccess`, panel `/admin/users` (`AdminUserController`, `routes/33_admin_users.php`, `views/admin/users_index.php`) para activar/desactivar herramientas IA por alumno al instante, e integración automática en `views/layouts/main.php`, `views/partials/navbar.php`, `WritingController`, `RoleplayController`, `LessonController` y `assets/js/ai-client.js` (con reintento automático en HTTP 429). `student_ai` queda en `false` para que el alumno no vea formularios de API keys.

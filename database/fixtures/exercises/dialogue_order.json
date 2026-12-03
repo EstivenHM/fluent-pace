@@ -1,0 +1,21 @@
+{
+  "type": "dialogue_order",
+  "lines": [
+    {
+      "speaker": "Waiter",
+      "text": "Good morning! Are you ready to order?"
+    },
+    {
+      "speaker": "Customer",
+      "text": "Yes, I would like a coffee and a croissant, please."
+    },
+    {
+      "speaker": "Waiter",
+      "text": "Would you like milk or sugar with your coffee?"
+    },
+    {
+      "speaker": "Customer",
+      "text": "Just a little milk, thank you."
+    }
+  ]
+}

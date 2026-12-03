@@ -121,6 +121,8 @@ a:hover {
     font-weight: 700;
     font-size: 1.15rem;
     color: var(--fp-text);
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .fp-brand:hover {
@@ -170,10 +172,38 @@ a:hover {
 .fp-nav-link {
     display: inline-flex;
     align-items: center;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 0.7rem;
     border-radius: 0.5rem;
     color: var(--fp-text-muted);
     font-weight: 500;
+    white-space: nowrap;
+}
+
+.fp-nav-dropdown {
+    position: relative;
+}
+
+.fp-nav-dropdown-trigger {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+
+.fp-nav-dropdown-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.fp-nav-dropdown-trigger::after {
+    content: "▾";
+    margin-left: 0.3rem;
+    font-size: 0.75em;
+}
+
+.fp-nav-dropdown-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.35rem 0 0.25rem 0.85rem;
 }
 
 .fp-nav-link:hover {
@@ -730,11 +760,31 @@ a:hover {
     .fp-nav-menu {
         display: flex;
         width: auto;
+        max-width: 100%;
         flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-end;
         align-items: center;
-        gap: 0.45rem;
+        gap: 0.35rem;
         padding-top: 0;
         border-top: none;
+    }
+
+    .fp-nav-dropdown-panel {
+        position: absolute;
+        top: calc(100% + 0.35rem);
+        left: 0;
+        min-width: 11.5rem;
+        padding: 0.4rem;
+        background-color: var(--fp-surface);
+        border: 1px solid var(--fp-border);
+        border-radius: var(--fp-radius);
+        box-shadow: var(--fp-shadow);
+        z-index: 60;
+    }
+
+    .fp-nav-dropdown-panel .fp-nav-link {
+        width: 100%;
     }
 
     .fp-grid-3 {

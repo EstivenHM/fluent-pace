@@ -56,6 +56,27 @@ $createdDate = $createdAtRaw !== '' ? date('d/m/Y', strtotime($createdAtRaw)) : 
         </div>
     </section>
 
+    <?php
+    $widgets = is_array($widgets ?? null) ? $widgets : [];
+    $profileWidgetsDir = defined('ROOT_PATH')
+        ? ROOT_PATH . '/views/partials/widgets/profile'
+        : dirname(__DIR__) . '/partials/widgets/profile';
+    $profileWidgetFiles = is_dir($profileWidgetsDir) ? glob($profileWidgetsDir . '/*.php') : false;
+    if (is_array($profileWidgetFiles) && $profileWidgetFiles !== []) {
+        sort($profileWidgetFiles);
+        foreach ($profileWidgetFiles as $widgetFile) {
+            ob_start();
+            try {
+                require $widgetFile;
+                echo ob_get_clean();
+            } catch (\Throwable $e) {
+                ob_end_clean();
+                error_log('[Fluent Pace][WidgetView:' . basename($widgetFile) . '] ' . $e->getMessage());
+            }
+        }
+    }
+    ?>
+
     <div class="fp-grid fp-grid-2">
         <section class="fp-card" aria-labelledby="prefs-heading">
             <h2 class="fp-section-title" id="prefs-heading">Preferencias de aprendizaje</h2>

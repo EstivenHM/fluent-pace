@@ -1,0 +1,10 @@
+{
+  "type": "matching_pairs",
+  "prompt": "Empareja cada palabra en inglés con su traducción al español.",
+  "pairs": [
+    { "en": "schedule", "es": "horario" },
+    { "en": "meeting", "es": "reunión" },
+    { "en": "deadline", "es": "fecha límite" },
+    { "en": "colleague", "es": "colega" }
+  ]
+}

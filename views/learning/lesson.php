@@ -31,6 +31,9 @@ $payloadJson = json_encode(
     [
         'lessonId' => (int) $lesson['id'],
         'slug' => (string) $lesson['slug'],
+        'cefr_level' => (string) ($lesson['cefr_level'] ?? 'A1'),
+        'lesson_kind' => (string) ($lesson['lesson_kind'] ?? 'lesson'),
+        'mode' => 'lesson',
         'title' => (string) $lesson['title'],
         'completeUrl' => View::url('/api/lessons/' . (int) $lesson['id'] . '/complete'),
         'dashboardUrl' => View::url('/dashboard'),
@@ -39,6 +42,10 @@ $payloadJson = json_encode(
     ],
     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 );
+
+$lessonSlotsBase = defined('ROOT_PATH')
+    ? ROOT_PATH . '/views/partials/lesson_slots'
+    : dirname(__DIR__) . '/partials/lesson_slots';
 ?>
 <div class="fp-lesson-shell fp-stack">
     <div class="fp-topbar-row">
@@ -210,6 +217,24 @@ $payloadJson = json_encode(
         <div data-exercise-stage></div>
     </section>
 
+    <?php
+    $asideSlotDir = $lessonSlotsBase . '/aside';
+    $asideSlotFiles = is_dir($asideSlotDir) ? glob($asideSlotDir . '/*.php') : false;
+    if (is_array($asideSlotFiles) && $asideSlotFiles !== []) {
+        sort($asideSlotFiles);
+        foreach ($asideSlotFiles as $slotFile) {
+            ob_start();
+            try {
+                require $slotFile;
+                echo ob_get_clean();
+            } catch (\Throwable $e) {
+                ob_end_clean();
+                error_log('[Fluent Pace][LessonSlot:aside:' . basename($slotFile) . '] ' . $e->getMessage());
+            }
+        }
+    }
+    ?>
+
     <section class="fp-card fp-summary-card" data-lesson-summary hidden>
         <span class="fp-badge fp-badge-accent" data-summary-badge>Bloque completado</span>
         <h2 class="fp-section-title" style="margin-top: 0.75rem;">¡Buen trabajo!</h2>
@@ -225,6 +250,24 @@ $payloadJson = json_encode(
             <?php endif; ?>
         </div>
     </section>
+
+    <?php
+    $afterSummarySlotDir = $lessonSlotsBase . '/after_summary';
+    $afterSummarySlotFiles = is_dir($afterSummarySlotDir) ? glob($afterSummarySlotDir . '/*.php') : false;
+    if (is_array($afterSummarySlotFiles) && $afterSummarySlotFiles !== []) {
+        sort($afterSummarySlotFiles);
+        foreach ($afterSummarySlotFiles as $slotFile) {
+            ob_start();
+            try {
+                require $slotFile;
+                echo ob_get_clean();
+            } catch (\Throwable $e) {
+                ob_end_clean();
+                error_log('[Fluent Pace][LessonSlot:after_summary:' . basename($slotFile) . '] ' . $e->getMessage());
+            }
+        }
+    }
+    ?>
 </div>
 
 <script type="application/json" id="fp-lesson-payload"><?= $payloadJson ?: '{}' ?></script>

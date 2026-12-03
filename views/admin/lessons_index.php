@@ -7,6 +7,21 @@ use App\Core\View;
 
 $lessonRows = is_array($lessons ?? null) ? $lessons : [];
 $availableLevels = is_array($levels ?? null) ? $levels : ['A1', 'A2', 'B1', 'B2'];
+$availableKinds = is_array($kinds ?? null) ? $kinds : [];
+$currentLevel = is_string($activeLevel ?? null) ? $activeLevel : null;
+$currentKind = is_string($activeKind ?? null) ? $activeKind : null;
+
+$buildFilterUrl = static function (?string $level, ?string $kind): string {
+    $params = [];
+    if ($level !== null && $level !== '') {
+        $params['level'] = $level;
+    }
+    if ($kind !== null && $kind !== '') {
+        $params['kind'] = $kind;
+    }
+
+    return View::url('/admin/lessons' . ($params !== [] ? '?' . http_build_query($params) : ''));
+};
 ?>
 <div class="fp-stack">
     <section class="fp-card fp-profile-header">
@@ -22,15 +37,30 @@ $availableLevels = is_array($levels ?? null) ? $levels : ['A1', 'A2', 'B1', 'B2'
         </div>
     </section>
 
-    <div class="fp-actions">
-        <a class="fp-btn fp-btn-sm <?= $activeLevel === null ? 'fp-btn-primary' : 'fp-btn-secondary' ?>" href="<?= View::e(View::url('/admin/lessons')) ?>">
-            Todos
-        </a>
-        <?php foreach ($availableLevels as $lvl): ?>
-            <a class="fp-btn fp-btn-sm <?= $activeLevel === $lvl ? 'fp-btn-primary' : 'fp-btn-secondary' ?>" href="<?= View::e(View::url('/admin/lessons?level=' . $lvl)) ?>">
-                <?= View::e($lvl) ?>
+    <div class="fp-actions" style="justify-content: space-between; align-items: center;">
+        <div class="fp-actions" style="gap: 0.4rem;">
+            <a class="fp-btn fp-btn-sm <?= $currentLevel === null ? 'fp-btn-primary' : 'fp-btn-secondary' ?>" href="<?= View::e($buildFilterUrl(null, $currentKind)) ?>">
+                Todos los niveles
             </a>
-        <?php endforeach; ?>
+            <?php foreach ($availableLevels as $lvl): ?>
+                <a class="fp-btn fp-btn-sm <?= $currentLevel === $lvl ? 'fp-btn-primary' : 'fp-btn-secondary' ?>" href="<?= View::e($buildFilterUrl($lvl, $currentKind)) ?>">
+                    <?= View::e($lvl) ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+
+        <?php if ($availableKinds !== []): ?>
+            <div class="fp-actions" style="gap: 0.4rem;">
+                <a class="fp-btn fp-btn-sm <?= $currentKind === null ? 'fp-btn-primary' : 'fp-btn-secondary' ?>" href="<?= View::e($buildFilterUrl($currentLevel, null)) ?>">
+                    Todos los tipos
+                </a>
+                <?php foreach ($availableKinds as $kindKey => $kindMeta): ?>
+                    <a class="fp-btn fp-btn-sm <?= $currentKind === $kindKey ? 'fp-btn-primary' : 'fp-btn-secondary' ?>" href="<?= View::e($buildFilterUrl($currentLevel, (string) $kindKey)) ?>">
+                        <?= View::e((string) ($kindMeta['label'] ?? $kindKey)) ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
     </div>
 
     <section class="fp-card">
@@ -42,6 +72,7 @@ $availableLevels = is_array($levels ?? null) ? $levels : ['A1', 'A2', 'B1', 'B2'
                     <thead>
                         <tr>
                             <th>Nivel / Orden</th>
+                            <th>Tipo</th>
                             <th>Título y Slug</th>
                             <th>Estado</th>
                             <th>Estudiantes</th>
@@ -50,11 +81,20 @@ $availableLevels = is_array($levels ?? null) ? $levels : ['A1', 'A2', 'B1', 'B2'
                     </thead>
                     <tbody>
                         <?php foreach ($lessonRows as $row): ?>
-                            <?php $isPublished = (int) $row['is_published'] === 1; ?>
+                            <?php
+                            $isPublished = (int) $row['is_published'] === 1;
+                            $rowKind = (string) ($row['lesson_kind'] ?? 'lesson');
+                            $rowKindLabel = (string) ($availableKinds[$rowKind]['label'] ?? $rowKind);
+                            ?>
                             <tr>
                                 <td>
                                     <span class="fp-badge"><?= View::e($row['cefr_level']) ?></span>
                                     <span class="fp-help-text" style="margin: 0.25rem 0 0;">#<?= View::e((int) $row['sort_order']) ?></span>
+                                </td>
+                                <td>
+                                    <span class="fp-badge <?= $rowKind === 'lesson' ? '' : 'fp-badge-accent' ?>">
+                                        <?= View::e($rowKindLabel) ?>
+                                    </span>
                                 </td>
                                 <td>
                                     <strong><?= View::e($row['title']) ?></strong><br>

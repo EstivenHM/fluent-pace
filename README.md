@@ -9,12 +9,12 @@ Diseñada con arquitectura limpia en capas sobre **PHP 8+ y MySQL (`InnoDB`)**, 
 ## Características Principales
 
 - **Explicación clara antes de practicar:** Cada lección presenta reglas clave, ejemplos bilingües y vocabulario antes de iniciar los ejercicios.
-- **Motor interactivo sin límite de tiempo (5 modos):**
-  1. **Opción múltiple** con explicación inmediata del **porqué** cada respuesta es correcta o incorrecta.
-  2. **Completar espacios (*Fill in the blanks*)** con pista opcional y normalización de contracciones (`don't` / `do not`, `I'm` / `I am`).
-  3. **Constructor de oraciones (*Sentence Builder*)** táctil por bloques, pensado para móvil.
-  4. **Flashcards de vocabulario** con clasificación (*Dominada* / *Repasar luego*) y mazo dedicado (`/flashcards`).
-  5. **Listening y Speaking** con la **Web Speech API** del navegador (`speechSynthesis` a velocidad normal `1.0x` y lenta `0.7x`, y `SpeechRecognition` con alternativa no bloqueante).
+- **Motor interactivo sin límite de tiempo (13 modos):**
+  1. **Opción múltiple** (`multiple_choice`), **Completar espacios** (`fill_blanks`), **Constructor de oraciones** (`sentence_builder`), **Flashcards** (`flashcard`) y **Listening y Speaking** (`listening_speaking` con puntaje de pronunciación palabra por palabra vía Levenshtein).
+  2. **Nuevos modos extendidos:** **Dictado** (`dictation`), **Encontrar el error** (`error_spotting`), **Emparejar parejas** (`matching_pairs`), **Ordenar diálogo** (`dialogue_order`), **Lectura con preguntas** (`reading_comprehension`), **Transformar oración** (`sentence_transform`), **Escuchar y elegir** (`listen_choose`) y **Pares mínimos** (`minimal_pairs`).
+- **Repaso inteligente y motivación:** Repetición espaciada **SM-2** en `/flashcards`, repaso de errores (`/review`), práctica mixta por nivel (`/practice`), meta diaria configurable con calendario de actividad de 12 semanas, logros/insignias, protector de racha (1/semana), examen de bloque (`/levels/{level}/checkpoint`) y prueba de nivel inicial (`/placement`).
+- **Herramientas de estudio y modo sin conexión:** Hojas de referencia gramatical y práctica de verbos irregulares (`/reference`), historias graduadas (`/stories`), palabra del día, añadir palabras al mazo directo desde el diccionario, notas personales por lección (`localStorage`), exportación de vocabulario a CSV y Anki, y soporte **PWA offline**.
+- **IA opcional para estudiantes (100% en navegador):** Clave gratuita Gemini/Groq opcional guardada solo en `localStorage` para usar el **Tutor de escritura** (`/writing`), **Roleplay conversacional** (`/roleplay`) y el botón **"Explícamelo de otra forma"** al fallar un ejercicio.
 - **Diccionario instantáneo gratuito:** Integración con **Free Dictionary API** (`dictionaryapi.dev`) y caché de 7 días en `localStorage` para mostrar fonética IPA, audio y ejemplos.
 - **Sistema de rachas diarias:** Contabiliza días consecutivos de práctica sin presión temporal.
 - **Perfiles seguros y control total de datos:** Hash con `password_hash()`, regeneración de sesión, y eliminación permanente de cuenta verificada con contraseña y borrado en cascada (`ON DELETE CASCADE`).
@@ -52,8 +52,9 @@ Diseñada con arquitectura limpia en capas sobre **PHP 8+ y MySQL (`InnoDB`)**, 
    CREATE DATABASE fluent_pace CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 4. Selecciona `fluent_pace` e importa:
-   - `database/schema.sql` (estructura de las 8 tablas `InnoDB`).
+   - `database/schema.sql` (estructura completa de las 12 tablas `InnoDB`).
    - `database/seeds/initial_lessons.sql` (8 lecciones iniciales de A1 a B2).
+   - *(Si actualizas una base de datos existente anterior a Beta 1.0.1.2, importa en orden los archivos `database/migrations/001_*.sql` hasta `008_*.sql` en phpMyAdmin.)*
 5. Crea tus archivos de configuración local copiando las plantillas (ignorados en Git):
    - `config/app.example.php` → `config/app.php`
    - `config/database.example.php` → `config/database.php` (ajusta usuario/contraseña si tu MySQL local los requiere).
