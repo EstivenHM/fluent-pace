@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /dashboard
+Disallow: /levels
+Disallow: /lessons
+Disallow: /flashcards
+Disallow: /profile
+Disallow: /feedback
+Disallow: /login
+Disallow: /register

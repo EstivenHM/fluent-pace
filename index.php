@@ -38,10 +38,18 @@ if (is_file($dbConfigPath)) {
     Database::configure($dbConfig);
 }
 
+$request = new Request((string) ($appConfig['base_url'] ?? ''));
+
+$forceHttps = (bool) ($appConfig['force_https'] ?? false);
+if ($forceHttps && !$request->isHttps() && !$request->isLocalHost()) {
+    $statusCode = in_array($request->method(), ['GET', 'HEAD'], true) ? 301 : 308;
+    header('Location: ' . $request->httpsUrl(), true, $statusCode);
+    exit;
+}
+
 $sessionConfig = is_array($appConfig['session'] ?? null) ? $appConfig['session'] : [];
 Session::start($sessionConfig);
 
-$request = new Request((string) ($appConfig['base_url'] ?? ''));
 Response::setBasePath($request->basePath());
 View::configure(ROOT_PATH . '/views', $request->basePath());
 

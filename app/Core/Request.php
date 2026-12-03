@@ -150,6 +150,49 @@ final class Request
         return str_contains($accept, 'application/json') || str_contains($contentType, 'application/json');
     }
 
+    public function isHttps(): bool
+    {
+        if (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
+            return true;
+        }
+
+        if (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443) {
+            return true;
+        }
+
+        $forwardedProto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+        if ($forwardedProto === 'https') {
+            return true;
+        }
+
+        $cfVisitor = (string) ($_SERVER['HTTP_CF_VISITOR'] ?? '');
+        if ($cfVisitor !== '' && str_contains(strtolower($cfVisitor), '"scheme":"https"')) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function isLocalHost(): bool
+    {
+        $rawHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? ''));
+        $host = preg_replace('/:\d+$/', '', $rawHost) ?? $rawHost;
+
+        return in_array($host, ['localhost', '127.0.0.1', '::1', '[::1]'], true);
+    }
+
+    public function httpsUrl(): string
+    {
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '');
+        $host = preg_replace('/[^a-zA-Z0-9\.\-:\[\]]/', '', $host) ?? '';
+        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+        if ($uri === '' || $uri[0] !== '/') {
+            $uri = '/' . ltrim($uri, '/');
+        }
+
+        return 'https://' . $host . $uri;
+    }
+
     private function resolveBasePath(string $configuredBaseUrl): string
     {
         if ($configuredBaseUrl !== '') {

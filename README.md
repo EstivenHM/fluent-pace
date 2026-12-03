@@ -1,37 +1,44 @@
 # Fluent Pace
 
-Plataforma web gratuita, ligera y *Mobile-First* para el autoaprendizaje de inglés (**CEFR A1–B2**) con explicaciones breves en español y práctica interactiva sin cronómetros estresantes.
-
-Diseñada con arquitectura limpia en capas sobre **PHP 8+ y MySQL (`InnoDB`)**, optimizada para el plan gratuito de **InfinityFree** y lista para ejecutarse en **XAMPP** local.
+**Fluent Pace** es una aplicación web gratuita para el autoaprendizaje de inglés dirigida a personas hispanohablantes, diseñada para aprender de forma clara, práctica y completamente a tu propio ritmo.
 
 ---
 
-## Características Principales
+## ¿Cuál es su propósito?
 
-- **Explicación clara antes de practicar:** Cada lección presenta reglas clave, ejemplos bilingües y vocabulario antes de iniciar los ejercicios.
-- **Motor interactivo sin límite de tiempo (13 modos):**
-  1. **Opción múltiple** (`multiple_choice`), **Completar espacios** (`fill_blanks`), **Constructor de oraciones** (`sentence_builder`), **Flashcards** (`flashcard`) y **Listening y Speaking** (`listening_speaking` con puntaje de pronunciación palabra por palabra vía Levenshtein).
-  2. **Nuevos modos extendidos:** **Dictado** (`dictation`), **Encontrar el error** (`error_spotting`), **Emparejar parejas** (`matching_pairs`), **Ordenar diálogo** (`dialogue_order`), **Lectura con preguntas** (`reading_comprehension`), **Transformar oración** (`sentence_transform`), **Escuchar y elegir** (`listen_choose`) y **Pares mínimos** (`minimal_pairs`).
-- **Repaso inteligente y motivación:** Repetición espaciada **SM-2** en `/flashcards`, repaso de errores (`/review`), práctica mixta por nivel (`/practice`), meta diaria configurable con calendario de actividad de 12 semanas, logros/insignias, protector de racha (1/semana), examen de bloque (`/levels/{level}/checkpoint`) y prueba de nivel inicial (`/placement`).
-- **Herramientas de estudio y modo sin conexión:** Hojas de referencia gramatical y práctica de verbos irregulares (`/reference`), historias graduadas (`/stories`), palabra del día, añadir palabras al mazo directo desde el diccionario, notas personales por lección (`localStorage`), exportación de vocabulario a CSV y Anki, y soporte **PWA offline**.
-- **IA opcional para estudiantes (100% en navegador):** Clave gratuita Gemini/Groq opcional guardada solo en `localStorage` para usar el **Tutor de escritura** (`/writing`), **Roleplay conversacional** (`/roleplay`) y el botón **"Explícamelo de otra forma"** al fallar un ejercicio.
-- **Diccionario instantáneo gratuito:** Integración con **Free Dictionary API** (`dictionaryapi.dev`) y caché de 7 días en `localStorage` para mostrar fonética IPA, audio y ejemplos.
-- **Sistema de rachas diarias:** Contabiliza días consecutivos de práctica sin presión temporal.
-- **Perfiles seguros y control total de datos:** Hash con `password_hash()`, regeneración de sesión, y eliminación permanente de cuenta verificada con contraseña y borrado en cascada (`ON DELETE CASCADE`).
-- **Panel de Administración (`/admin`):**
-  - Analíticas: usuarios totales, nuevos (7d), activos (7d/30d), promedio/récord de rachas, tasa de finalización por nivel y lecciones más practicadas.
-  - Buzón de feedback estudiantil con filtros y cambio de estado.
-  - Importador JSON con vista previa + **Generador IA híbrido desde el navegador** (Google Gemini API o Groq) usando la API Key gratuita del administrador almacenada únicamente en `localStorage` (evitando bloqueos de `cURL` saliente en InfinityFree).
+Aprender un idioma no debería sentirse como una carrera contra el reloj. Muchas aplicaciones actuales generan estrés mediante cronómetros, penalizaciones o dinámicas apresuradas que dificultan la comprensión real.
+
+El propósito de **Fluent Pace** es ofrecer un espacio accesible, tranquilo y efectivo donde puedas:
+
+- **Entender antes de practicar**, con explicaciones breves y directas en español.
+- **Avanzar sin presión**, sin límites de tiempo ni penalizaciones por equivocarte.
+- **Construir un hábito constante**, fomentando el aprendizaje diario de manera natural y sostenible.
+- **Estudiar desde cualquier lugar**, gracias a una experiencia cómoda tanto en teléfono móvil como en computadora.
 
 ---
 
-## Arquitectura y Seguridad
+## ¿Para qué sirve?
 
-- **Flujo obligatorio en capas:** `Router -> Middleware -> Controller -> Service -> Repository -> PDO (MySQL)`.
-- **Cero SQL fuera de `/app/Repositories/`:** Todas las consultas usan *Prepared Statements* PDO con `ATTR_EMULATE_PREPARES => false` (sin procedimientos almacenados ni *triggers*).
-- **Protección XSS y CSRF:** Escape sistemático con `View::e()` en vistas, construcción segura de DOM en JS (`textContent`) y validación `CsrfMiddleware` en toda petición `POST`/`DELETE`.
-- **Ahorro de *Daily Hits* (InfinityFree):** Validación de ejercicios 100% en navegador, 1 sola petición `POST` al terminar una lección, cero dependencias CDN externas y caché estática/compresión en `.htaccess`.
-- **Memoria viva para IA:** Consulta [AI_CONTEXT.md](AI_CONTEXT.md) para ver el mapa completo de archivos, esquema SQL y endpoints.
+Fluent Pace te acompaña desde los fundamentos del inglés hasta un nivel intermedio alto (**niveles A1 a B2 del Marco Común Europeo**), combinando teoría clara con práctica variada en cada lección:
+
+- **Explicaciones claras en español:** Cada lección introduce los puntos clave, ejemplos bilingües y vocabulario esencial antes de pasar a los ejercicios.
+- **Práctica interactiva sin cronómetros:**
+  - **Opción múltiple:** Responde y recibe explicaciones inmediatas sobre por qué una opción es correcta o incorrecta.
+  - **Completar espacios:** Refuerza la gramática y el vocabulario escribiendo las respuestas con ayuda de pistas opcionales.
+  - **Constructor de oraciones:** Ordena bloques de palabras para formar frases correctamente de manera intuitiva.
+  - **Tarjetas de vocabulario (Flashcards):** Repasa palabras nuevas y clasifícalas según las domines o necesites volver a practicarlas.
+  - **Escucha y pronunciación:** Escucha frases a velocidad normal o lenta y practica tu pronunciación a tu ritmo.
+- **Diccionario instantáneo:** Consulta definiciones, pronunciación y ejemplos de uso mientras estudias sin salir de la plataforma.
+- **Seguimiento de progreso y rachas diarias:** Visualiza tu avance por niveles y mantén la motivación registrando tus días consecutivos de práctica.
+- **Privacidad y control de tu cuenta:** Gestiona tu perfil con tranquilidad y mantén el control total sobre tu información personal.
+
+---
+
+## ¿Para quién está pensada?
+
+- Personas que quieren empezar a aprender inglés desde cero con explicaciones fáciles de entender en español.
+- Estudiantes autodidactas que buscan reforzar su gramática, vocabulario, comprensión auditiva y pronunciación.
+- Quienes prefieren un método de estudio sereno, práctico y enfocado en comprender realmente el idioma.
 
 ---
 
@@ -54,7 +61,7 @@ Diseñada con arquitectura limpia en capas sobre **PHP 8+ y MySQL (`InnoDB`)**, 
 4. Selecciona `fluent_pace` e importa:
    - `database/schema.sql` (estructura completa de las 12 tablas `InnoDB`).
    - `database/seeds/initial_lessons.sql` (8 lecciones iniciales de A1 a B2).
-   - *(Si actualizas una base de datos existente anterior a Beta 1.0.1.2, importa en orden los archivos `database/migrations/001_*.sql` hasta `008_*.sql` en phpMyAdmin.)*
+   - *(Si actualizas una base de datos existente anterior a Beta 1.0.1.2, importa en orden los archivos `database/migrations/001_*.sql` hasta `009_*.sql` en phpMyAdmin.)*
 5. Crea tus archivos de configuración local copiando las plantillas (ignorados en Git):
    - `config/app.example.php` → `config/app.php`
    - `config/database.example.php` → `config/database.php` (ajusta usuario/contraseña si tu MySQL local los requiere).

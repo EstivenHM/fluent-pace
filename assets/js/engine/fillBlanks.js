@@ -51,7 +51,10 @@
         return CONTRACTION_MAP[text] || text;
     }
 
-    window.FluentPaceEngine.fill_blanks = function (container, exercise, onResult) {
+    window.FluentPaceEngine.fill_blanks = function (container, exercise, onResult, options) {
+        var support = (options && options.spanishSupport) ? options.spanishSupport : {};
+        var hideSpanish = Boolean(support.hide_spanish);
+
         var wrapper = document.createElement('div');
         wrapper.className = 'fp-exercise-card';
 
@@ -98,7 +101,7 @@
         hintText.className = 'fp-help-text';
         hintText.hidden = true;
 
-        if (exercise.hint) {
+        if (exercise.hint && !hideSpanish) {
             var hintBtn = document.createElement('button');
             hintBtn.type = 'button';
             hintBtn.className = 'fp-btn fp-btn-secondary';

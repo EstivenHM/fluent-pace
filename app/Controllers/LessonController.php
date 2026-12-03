@@ -56,6 +56,7 @@ final class LessonController
 
         $userId = (int) Session::userId();
         $progress = $this->progressService->getUserLessonProgress($userId, (int) $lesson['id']);
+        $spanishSupport = $this->progressService->getSpanishSupportPolicy($userId, (string) $lesson['cefr_level']);
 
         $extraCss = array_values(array_unique(array_merge(
             ['css/exercises.css'],
@@ -72,6 +73,7 @@ final class LessonController
             'pageTitle' => $lesson['cefr_level'] . ' · ' . $lesson['title'],
             'lesson' => $lesson,
             'progress' => $progress,
+            'spanishSupport' => $spanishSupport,
             'extraCss' => $extraCss,
             'extraJs' => $extraJs,
         ]);

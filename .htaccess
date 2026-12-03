@@ -3,6 +3,14 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Optional: Force HTTPS at Apache level (also covers static assets).
+    # Uncomment the 4 lines below once SSL is active on your hosting domain.
+    # (PHP-level force_https is already configurable via config/app.php)
+    # RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
+    # RewriteCond %{HTTPS} !=on
+    # RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
     # Block direct HTTP access to internal PHP layers, views, SQL, config, CLI scripts, routes, and docs
     RewriteRule ^(app|bin|cloudflare-worker|config|database|docs|routes|views)(/|$) - [F,L,NC]
     RewriteRule ^(\.git|\.gitignore|AI_CONTEXT\.md|README\.md|LICENSE|gemini-code-.*\.md)$ - [F,L,NC]

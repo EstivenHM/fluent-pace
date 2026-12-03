@@ -3,7 +3,11 @@
 
     window.FluentPaceEngine = window.FluentPaceEngine || {};
 
-    window.FluentPaceEngine.multiple_choice = function (container, exercise, onResult) {
+    window.FluentPaceEngine.multiple_choice = function (container, exercise, onResult, options) {
+        var support = (options && options.spanishSupport) ? options.spanishSupport : {};
+        var hideSpanish = Boolean(support.hide_spanish);
+        var collapsibleSpanish = Boolean(support.collapsible_spanish);
+
         var wrapper = document.createElement('div');
         wrapper.className = 'fp-exercise-card';
 
@@ -53,14 +57,44 @@
                 feedback.className = 'fp-feedback-box ' + (isCorrect ? 'is-correct' : 'is-wrong');
 
                 var heading = document.createElement('strong');
-                heading.textContent = isCorrect ? '¡Correcto! ' : 'Incorrecto. ';
-
-                var explanation = document.createElement('span');
-                explanation.textContent = exercise.explanation || '';
+                heading.textContent = isCorrect ? '¡Correcto!' : 'Incorrecto.';
 
                 feedback.textContent = '';
                 feedback.appendChild(heading);
-                feedback.appendChild(explanation);
+
+                var explanationText = String(exercise.explanation || '').trim();
+                if (explanationText && !hideSpanish) {
+                    if (collapsibleSpanish) {
+                        var revealWrap = document.createElement('div');
+                        revealWrap.className = 'fp-es-reveal-wrap';
+                        revealWrap.style.marginTop = '0.45rem';
+
+                        var revealBtn = document.createElement('button');
+                        revealBtn.type = 'button';
+                        revealBtn.className = 'fp-btn fp-btn-secondary fp-btn-sm';
+                        revealBtn.textContent = 'Ver explicación en español';
+
+                        var hiddenExp = document.createElement('span');
+                        hiddenExp.textContent = explanationText;
+                        hiddenExp.hidden = true;
+
+                        revealBtn.addEventListener('click', function () {
+                            hiddenExp.hidden = !hiddenExp.hidden;
+                            revealBtn.textContent = hiddenExp.hidden
+                                ? 'Ver explicación en español'
+                                : 'Ocultar explicación';
+                        });
+
+                        revealWrap.appendChild(revealBtn);
+                        revealWrap.appendChild(hiddenExp);
+                        feedback.appendChild(revealWrap);
+                    } else {
+                        heading.textContent = isCorrect ? '¡Correcto! ' : 'Incorrecto. ';
+                        var explanation = document.createElement('span');
+                        explanation.textContent = explanationText;
+                        feedback.appendChild(explanation);
+                    }
+                }
 
                 onResult({ isCorrect: isCorrect });
             });
