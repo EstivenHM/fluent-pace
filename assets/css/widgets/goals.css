@@ -1,0 +1,250 @@
+/* Daily Goal & Activity Calendar Widgets (T24) */
+
+:root {
+    --fp-cal-0: #e2e8f0;
+    --fp-cal-1: #99f6e4;
+    --fp-cal-2: #5eead4;
+    --fp-cal-3: #14b8a6;
+    --fp-cal-4: #0f766e;
+}
+
+:root[data-theme="dark"] {
+    --fp-cal-0: #1e293b;
+    --fp-cal-1: #134e4a;
+    --fp-cal-2: #115e59;
+    --fp-cal-3: #0d9488;
+    --fp-cal-4: #2dd4bf;
+}
+
+/* Daily Goal Card (Dashboard) */
+.fp-goal-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1.15rem 1.25rem;
+}
+
+.fp-goal-card.is-goal-met {
+    border-color: var(--fp-accent);
+}
+
+.fp-goal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.fp-goal-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--fp-text);
+}
+
+.fp-goal-subtitle {
+    margin: 0.2rem 0 0;
+    font-size: 0.875rem;
+    color: var(--fp-text-muted);
+}
+
+.fp-goal-bars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem 1.25rem;
+}
+
+.fp-goal-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.fp-goal-metric-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.fp-goal-metric-label {
+    font-weight: 600;
+    color: var(--fp-text);
+}
+
+.fp-goal-metric-value {
+    color: var(--fp-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.fp-goal-track {
+    height: 0.55rem;
+}
+
+.fp-goal-fill {
+    background-color: var(--fp-primary);
+    transition: width 0.25s ease;
+}
+
+.fp-goal-fill-accent {
+    background-color: var(--fp-accent);
+}
+
+.fp-goal-details {
+    border-top: 1px solid var(--fp-border);
+    padding-top: 0.75rem;
+}
+
+.fp-goal-summary {
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--fp-primary);
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2rem;
+}
+
+.fp-goal-summary::-webkit-details-marker {
+    display: none;
+}
+
+.fp-goal-summary::before {
+    content: "\25B8";
+    display: inline-block;
+    font-size: 0.75rem;
+    transition: transform 0.15s ease;
+}
+
+.fp-goal-details[open] .fp-goal-summary::before {
+    transform: rotate(90deg);
+}
+
+.fp-goal-form {
+    margin-top: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.fp-goal-form-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+}
+
+.fp-goal-field {
+    margin-bottom: 0;
+}
+
+.fp-goal-form-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Activity Calendar Card (Profile) */
+.fp-calendar-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.fp-calendar-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.fp-calendar-title {
+    margin-bottom: 0.2rem;
+}
+
+.fp-calendar-subtitle {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--fp-text-muted);
+}
+
+.fp-calendar-scroll {
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+}
+
+.fp-calendar-grid {
+    display: inline-flex;
+    gap: 4px;
+    padding: 0.25rem 0;
+}
+
+.fp-cal-week {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.fp-cal-cell {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background-color: var(--fp-cal-0);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="dark"] .fp-cal-cell {
+    border-color: rgba(255, 255, 255, 0.06);
+}
+
+.fp-cal-level-0 {
+    background-color: var(--fp-cal-0);
+}
+
+.fp-cal-level-1 {
+    background-color: var(--fp-cal-1);
+}
+
+.fp-cal-level-2 {
+    background-color: var(--fp-cal-2);
+}
+
+.fp-cal-level-3 {
+    background-color: var(--fp-cal-3);
+}
+
+.fp-cal-level-4 {
+    background-color: var(--fp-cal-4);
+}
+
+.fp-calendar-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    font-size: 0.78rem;
+    color: var(--fp-text-muted);
+}
+
+.fp-calendar-legend-label {
+    margin: 0 0.25rem;
+}
+
+@media (max-width: 640px) {
+    .fp-goal-bars,
+    .fp-goal-form-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .fp-goal-form-actions {
+        justify-content: stretch;
+    }
+
+    .fp-goal-form-actions .fp-btn {
+        width: 100%;
+    }
+}

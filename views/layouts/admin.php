@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Csrf;
+use App\Core\Feature;
 use App\Core\View;
 
 $title = isset($pageTitle) && $pageTitle !== ''
@@ -39,12 +40,17 @@ $title = isset($pageTitle) && $pageTitle !== ''
                 <a class="fp-brand" href="<?= View::e(View::url('/admin')) ?>">
                     <span class="fp-brand-mark" aria-hidden="true">FP</span>
                     <span>Panel Admin</span>
+                    <span class="fp-badge fp-badge-accent" style="font-size: 0.72rem; margin-left: 0.25rem;">Beta 1.0.1.2</span>
                 </a>
 
                 <div class="fp-admin-nav">
                     <a class="fp-admin-link" href="<?= View::e(View::url('/admin')) ?>">Analíticas</a>
                     <a class="fp-admin-link" href="<?= View::e(View::url('/admin/lessons')) ?>">Lecciones</a>
                     <a class="fp-admin-link" href="<?= View::e(View::url('/admin/lessons/import')) ?>">Importar / IA</a>
+                    <a class="fp-admin-link" href="<?= View::e(View::url('/admin/users')) ?>">Usuarios / IA</a>
+                    <?php if (Feature::enabled('exercise_stats')): ?>
+                        <a class="fp-admin-link" href="<?= View::e(View::url('/admin/stats')) ?>">Estadísticas</a>
+                    <?php endif; ?>
                     <a class="fp-admin-link" href="<?= View::e(View::url('/admin/feedback')) ?>">Feedback</a>
                     <button
                         type="button"

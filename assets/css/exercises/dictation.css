@@ -1,0 +1,135 @@
+.fp-dictation-controls .fp-btn,
+.fp-dictation-actions .fp-btn,
+.fp-dictation-fallback .fp-btn {
+    min-height: 44px;
+}
+
+.fp-dictation-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.fp-dictation-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0.65rem 0.85rem;
+    border: 2px solid var(--fp-border);
+    border-radius: var(--fp-radius);
+    background-color: var(--fp-surface);
+    color: var(--fp-text);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.4;
+    transition: border-color 0.15s ease;
+}
+
+.fp-dictation-input:focus {
+    outline: none;
+    border-color: var(--fp-primary);
+}
+
+.fp-dictation-input:disabled {
+    opacity: 0.8;
+    background-color: var(--fp-surface-muted);
+}
+
+.fp-dictation-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.85rem 1rem;
+    border-radius: var(--fp-radius);
+    border: 1px dashed var(--fp-border);
+    background-color: var(--fp-surface-muted);
+}
+
+.fp-dictation-phrase-reveal {
+    margin: 0;
+    padding: 0.65rem 0.85rem;
+    width: 100%;
+    border-radius: var(--fp-radius);
+    background-color: var(--fp-surface);
+    border: 1px solid var(--fp-border);
+    color: var(--fp-text);
+    font-weight: 600;
+}
+
+.fp-dictation-feedback {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.fp-dictation-feedback-title {
+    margin: 0;
+    font-weight: 700;
+}
+
+.fp-dictation-diff {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: var(--fp-radius);
+    background-color: var(--fp-surface);
+    border: 1px solid var(--fp-border);
+}
+
+.fp-dictation-word {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: 0.45rem;
+    font-size: 0.94rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.fp-dictation-word.is-match {
+    background-color: var(--fp-success-soft);
+    color: #14532d;
+}
+
+.fp-dictation-word.is-wrong {
+    background-color: var(--fp-danger-soft);
+    color: #7f1d1d;
+    text-decoration: line-through;
+}
+
+.fp-dictation-word.is-missing {
+    background-color: var(--fp-streak-soft);
+    color: #92400e;
+    border: 1px dashed var(--fp-streak);
+}
+
+.fp-dictation-legend {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--fp-text-muted);
+}
+
+.fp-dictation-expected {
+    margin: 0;
+    font-weight: 600;
+}
+
+.fp-dictation-translation {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--fp-text-muted);
+}
+
+/* Dark mode overrides */
+:root[data-theme="dark"] .fp-dictation-word.is-match {
+    color: #bbf7d0;
+}
+
+:root[data-theme="dark"] .fp-dictation-word.is-wrong {
+    color: #fecaca;
+}
+
+:root[data-theme="dark"] .fp-dictation-word.is-missing {
+    color: #fde68a;
+}

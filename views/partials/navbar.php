@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Core\AiAccess;
 use App\Core\Csrf;
+use App\Core\Feature;
 use App\Core\Session;
 use App\Core\View;
 
@@ -20,6 +22,14 @@ $isActivePath = static function (string $targetPath, bool $prefix = false) use (
     }
     return $cleanReq === $cleanTarget;
 };
+
+$navConfigPath = defined('ROOT_PATH')
+    ? ROOT_PATH . '/config/navigation.php'
+    : dirname(__DIR__, 2) . '/config/navigation.php';
+$studentNavItems = is_file($navConfigPath) ? require $navConfigPath : [];
+if (!is_array($studentNavItems)) {
+    $studentNavItems = [];
+}
 ?>
 <header class="fp-header">
     <div class="fp-container">
@@ -27,6 +37,7 @@ $isActivePath = static function (string $targetPath, bool $prefix = false) use (
             <a class="fp-brand" href="<?= View::e(View::url('/')) ?>">
                 <span class="fp-brand-mark" aria-hidden="true">FP</span>
                 <span>Fluent Pace</span>
+                <span class="fp-badge fp-badge-accent" style="font-size: 0.72rem; margin-left: 0.25rem;">Beta 1.0.1.2</span>
             </a>
 
             <button
@@ -43,12 +54,65 @@ $isActivePath = static function (string $targetPath, bool $prefix = false) use (
                 <a class="fp-nav-link <?= $isActivePath('/') ? 'is-active' : '' ?>" href="<?= View::e(View::url('/')) ?>">Inicio</a>
 
                 <?php if ($isAuthenticated): ?>
-                    <a class="fp-nav-link <?= ($isActivePath('/dashboard') || $isActivePath('/levels', true) || $isActivePath('/lessons', true)) ? 'is-active' : '' ?>" href="<?= View::e(View::url('/dashboard')) ?>">
-                        Lecciones
-                    </a>
-                    <a class="fp-nav-link <?= $isActivePath('/flashcards') ? 'is-active' : '' ?>" href="<?= View::e(View::url('/flashcards')) ?>">
-                        Flashcards
-                    </a>
+                    <?php
+                    $primaryNavItems = [];
+                    $moreNavItems = [];
+                    $moreHasActive = false;
+
+                    foreach ($studentNavItems as $navItem) {
+                        $navFlag = $navItem['flag'] ?? null;
+                        if (is_string($navFlag) && $navFlag !== '' && !Feature::enabled($navFlag)) {
+                            continue;
+                        }
+                        if (in_array($navFlag, ['ai_writing_tutor', 'ai_roleplay'], true) && !AiAccess::canCurrentUserUseAi()) {
+                            continue;
+                        }
+                        $navPath = (string) ($navItem['path'] ?? '/');
+                        $navLabel = (string) ($navItem['label'] ?? '');
+                        $navPrefix = (($navItem['match'] ?? 'exact') === 'prefix');
+                        $navIsActive = $isActivePath($navPath, $navPrefix);
+                        if (!$navIsActive && !empty($navItem['active_prefixes']) && is_array($navItem['active_prefixes'])) {
+                            foreach ($navItem['active_prefixes'] as $extraPrefix) {
+                                if ($isActivePath((string) $extraPrefix, true)) {
+                                    $navIsActive = true;
+                                    break;
+                                }
+                            }
+                        }
+                        $prepared = [
+                            'path' => $navPath,
+                            'label' => $navLabel,
+                            'active' => $navIsActive,
+                        ];
+                        if ($navFlag === null || $navFlag === '') {
+                            $primaryNavItems[] = $prepared;
+                        } else {
+                            $moreNavItems[] = $prepared;
+                            if ($navIsActive) {
+                                $moreHasActive = true;
+                            }
+                        }
+                    }
+                    ?>
+                    <?php foreach ($primaryNavItems as $item): ?>
+                        <a class="fp-nav-link <?= $item['active'] ? 'is-active' : '' ?>" href="<?= View::e(View::url($item['path'])) ?>">
+                            <?= View::e($item['label']) ?>
+                        </a>
+                    <?php endforeach; ?>
+                    <?php if ($moreNavItems !== []): ?>
+                        <details class="fp-nav-dropdown">
+                            <summary class="fp-nav-link fp-nav-dropdown-trigger <?= $moreHasActive ? 'is-active' : '' ?>">
+                                Practicar
+                            </summary>
+                            <div class="fp-nav-dropdown-panel">
+                                <?php foreach ($moreNavItems as $item): ?>
+                                    <a class="fp-nav-link <?= $item['active'] ? 'is-active' : '' ?>" href="<?= View::e(View::url($item['path'])) ?>">
+                                        <?= View::e($item['label']) ?>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        </details>
+                    <?php endif; ?>
                     <button type="button" class="fp-btn fp-btn-secondary fp-btn-sm" data-open-dictionary>Diccionario</button>
                     <a class="fp-nav-link <?= $isActivePath('/profile') ? 'is-active' : '' ?>" href="<?= View::e(View::url('/profile')) ?>">
                         <?= View::e($currentUser['display_name'] ?? 'Perfil') ?>

@@ -7,20 +7,34 @@ use App\Core\View;
 $cards = is_array($deck['cards'] ?? null) ? $deck['cards'] : [];
 $counts = is_array($deck['counts'] ?? null) ? $deck['counts'] : ['total' => 0, 'review_later' => 0, 'mastered' => 0];
 $activeFilter = $deck['active_filter'] ?? null;
+$srsEnabled = !empty($srsEnabled) || !empty($deck['srs_enabled']);
+$dueCount = (int) ($deck['due_count'] ?? ($counts['due'] ?? 0));
 $availableLevels = is_array($levels ?? null) ? $levels : ['A1', 'A2', 'B1', 'B2'];
 $defaultLevel = (string) ($user['current_level'] ?? 'A1');
 
 $payloadJson = json_encode(
     [
         'syncUrl' => View::url('/api/flashcards/sync'),
-        'cards' => array_map(static function (array $card): array {
-            return [
+        'srsEnabled' => $srsEnabled,
+        'cards' => array_map(static function (array $card) use ($srsEnabled): array {
+            $entry = [
                 'word' => (string) $card['word'],
                 'translation_hint' => (string) $card['translation_hint'],
                 'cefr_level' => (string) $card['cefr_level'],
                 'status' => (string) $card['status'],
                 'review_count' => (int) $card['review_count'],
             ];
+
+            if ($srsEnabled) {
+                $entry['ease_factor'] = isset($card['ease_factor']) ? (float) $card['ease_factor'] : 2.50;
+                $entry['interval_days'] = isset($card['interval_days']) ? (int) $card['interval_days'] : 0;
+                $entry['next_review_at'] = isset($card['next_review_at']) && $card['next_review_at'] !== null
+                    ? (string) $card['next_review_at']
+                    : null;
+                $entry['is_due'] = !isset($card['is_due']) || (int) $card['is_due'] === 1;
+            }
+
+            return $entry;
         }, $cards),
     ],
     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
@@ -30,6 +44,11 @@ $payloadJson = json_encode(
     <section class="fp-card fp-profile-header">
         <div>
             <div class="fp-metric-pills" style="margin-bottom: 0.4rem;">
+                <?php if ($srsEnabled): ?>
+                    <span class="fp-badge fp-badge-streak">
+                        Para hoy: <strong data-fc-count-due><?= View::e($dueCount) ?></strong>
+                    </span>
+                <?php endif; ?>
                 <span class="fp-badge fp-badge-streak">
                     Por repasar: <strong data-fc-count-review><?= View::e((int) $counts['review_later']) ?></strong>
                 </span>
@@ -134,6 +153,11 @@ $payloadJson = json_encode(
                             </button>
                             <?php if (!empty($card['translation_hint'])): ?>
                                 <p class="fp-card-text" style="margin-top: 0.35rem;"><?= View::e($card['translation_hint']) ?></p>
+                            <?php endif; ?>
+                            <?php if ($srsEnabled && !empty($card['next_review_at'])): ?>
+                                <p class="fp-help-text" style="margin: 0.25rem 0 0;">
+                                    Próximo repaso: <?= View::e((string) $card['next_review_at']) ?>
+                                </p>
                             <?php endif; ?>
                         </div>
                         <span class="fp-badge <?= $card['status'] === 'mastered' ? 'fp-badge-accent' : 'fp-badge-streak' ?>">

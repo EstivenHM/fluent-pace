@@ -1,0 +1,7 @@
+{
+  "type": "error_spotting",
+  "sentence": "She don't like coffee in the morning.",
+  "error_index": 1,
+  "correction": "doesn't",
+  "explanation": "Con he/she/it en presente simple negativo se usa doesn't en lugar de don't."
+}

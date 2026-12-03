@@ -249,13 +249,34 @@
             }
         }
 
-        function setStatus(text, stateClass) {
-            statusBox.hidden = false;
-            statusBox.className = stateClass ? ('fp-feedback-box ' + stateClass) : 'fp-feedback-box';
-            statusBox.textContent = text;
+        function computePronunciationBreakdown(expectedPhrase, spokenTranscript) {
+            var scorer = window.FluentPaceEngine && window.FluentPaceEngine.pronunciationScore;
+            if (!scorer || typeof scorer.score !== 'function') {
+                return null;
+            }
+            return scorer.score(expectedPhrase, spokenTranscript);
         }
 
-        function finishExercise(message) {
+        function setStatus(text, stateClass, breakdownResult) {
+            statusBox.hidden = false;
+            statusBox.className = stateClass ? ('fp-feedback-box ' + stateClass) : 'fp-feedback-box';
+            statusBox.textContent = '';
+
+            var messageEl = document.createElement('div');
+            messageEl.textContent = text;
+            statusBox.appendChild(messageEl);
+
+            if (
+                breakdownResult &&
+                window.FluentPaceEngine &&
+                window.FluentPaceEngine.pronunciationScore &&
+                typeof window.FluentPaceEngine.pronunciationScore.renderBreakdown === 'function'
+            ) {
+                window.FluentPaceEngine.pronunciationScore.renderBreakdown(statusBox, breakdownResult);
+            }
+        }
+
+        function finishExercise(message, breakdownResult) {
             if (resolved) {
                 return;
             }
@@ -269,7 +290,7 @@
                 }
                 activeRecognition = null;
             }
-            setStatus(message, 'is-correct');
+            setStatus(message, 'is-correct', breakdownResult);
             onResult({ isCorrect: true });
         }
 
@@ -414,7 +435,10 @@
                     if (bestScore >= 0.7) {
                         micBtn.disabled = true;
                         skipBtn.disabled = true;
-                        finishExercise('¡Excelente pronunciación! Escuchado: "' + bestTranscript + '"');
+                        finishExercise(
+                            '¡Excelente pronunciación! Escuchado: "' + bestTranscript + '"',
+                            computePronunciationBreakdown(phrase, bestTranscript)
+                        );
                         return;
                     }
 
@@ -474,14 +498,18 @@
                     if (bestTranscript !== '' && bestScore >= 0.7) {
                         micBtn.disabled = true;
                         skipBtn.disabled = true;
-                        finishExercise('¡Excelente pronunciación! Escuchado: "' + bestTranscript + '"');
+                        finishExercise(
+                            '¡Excelente pronunciación! Escuchado: "' + bestTranscript + '"',
+                            computePronunciationBreakdown(phrase, bestTranscript)
+                        );
                         return;
                     }
 
                     if (bestTranscript !== '') {
                         setStatus(
                             'Se escuchó: "' + bestTranscript + '". Inténtalo otra vez o continúa en modo escucha.',
-                            'is-wrong'
+                            'is-wrong',
+                            computePronunciationBreakdown(phrase, bestTranscript)
                         );
                         return;
                     }

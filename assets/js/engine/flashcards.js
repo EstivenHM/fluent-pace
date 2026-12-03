@@ -3,6 +3,81 @@
 
     window.FluentPaceEngine = window.FluentPaceEngine || {};
 
+    var SRS_QUALITY_MAP = {
+        again: 1,
+        hard: 3,
+        good: 4,
+        easy: 5
+    };
+
+    var SRS_BUTTONS = [
+        { rating: 'again', label: 'Otra vez', className: 'fp-btn fp-btn-secondary' },
+        { rating: 'hard', label: 'Difícil', className: 'fp-btn fp-btn-secondary' },
+        { rating: 'good', label: 'Bien', className: 'fp-btn fp-btn-primary' },
+        { rating: 'easy', label: 'Fácil', className: 'fp-btn fp-btn-primary' }
+    ];
+
+    function computeSm2Preview(rating, easeFactor, intervalDays, repetitions) {
+        var q = SRS_QUALITY_MAP[rating] || 4;
+        var ef = Number(easeFactor);
+        if (!Number.isFinite(ef) || ef <= 0) {
+            ef = 2.5;
+        }
+        ef = Math.max(1.3, ef);
+
+        var prevInterval = Math.max(0, parseInt(intervalDays, 10) || 0);
+        var reps = Math.max(0, parseInt(repetitions, 10) || 0);
+
+        var delta = 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02);
+        var newEase = Math.round(Math.max(1.3, ef + delta) * 100) / 100;
+
+        var newInterval;
+        var status;
+
+        if (q < 3) {
+            newInterval = 1;
+            status = 'review_later';
+        } else {
+            if (reps === 0) {
+                newInterval = q === 5 ? 4 : 1;
+            } else if (reps === 1) {
+                if (q === 3) {
+                    newInterval = 4;
+                } else if (q === 5) {
+                    newInterval = 8;
+                } else {
+                    newInterval = 6;
+                }
+            } else {
+                var base = Math.max(1, prevInterval);
+                if (q === 3) {
+                    newInterval = Math.max(1, Math.round(base * 1.2));
+                } else if (q === 5) {
+                    var goodInterval = Math.max(1, Math.round(base * newEase));
+                    newInterval = Math.max(goodInterval + 1, Math.round(goodInterval * 1.3));
+                } else {
+                    newInterval = Math.max(1, Math.round(base * newEase));
+                }
+            }
+
+            newInterval = Math.min(3650, Math.max(1, newInterval));
+            status = (newInterval >= 6 || q === 5) ? 'mastered' : 'review_later';
+        }
+
+        return {
+            ease_factor: newEase,
+            interval_days: newInterval,
+            status: status
+        };
+    }
+
+    function formatIntervalHint(days) {
+        if (days <= 1) {
+            return '1 día';
+        }
+        return String(days) + ' días';
+    }
+
     window.FluentPaceEngine.flashcard = function (container, exercise, onResult) {
         var wrapper = document.createElement('div');
         wrapper.className = 'fp-exercise-card';
@@ -67,18 +142,8 @@
         actions.className = 'fp-actions';
         actions.hidden = true;
 
-        var reviewBtn = document.createElement('button');
-        reviewBtn.type = 'button';
-        reviewBtn.className = 'fp-btn fp-btn-secondary';
-        reviewBtn.textContent = 'Repasar luego';
-
-        var masteredBtn = document.createElement('button');
-        masteredBtn.type = 'button';
-        masteredBtn.className = 'fp-btn fp-btn-primary';
-        masteredBtn.textContent = 'Dominada';
-
-        actions.appendChild(reviewBtn);
-        actions.appendChild(masteredBtn);
+        var srsConfig = (exercise && exercise.srs && exercise.srs.enabled) ? exercise.srs : null;
+        var actionButtons = [];
 
         var statusFeedback = document.createElement('div');
         statusFeedback.className = 'fp-feedback-box is-correct';
@@ -96,24 +161,85 @@
             card.setAttribute('aria-expanded', 'true');
         }
 
-        function markStatus(status, label) {
+        function disableAllActionButtons() {
+            actionButtons.forEach(function (btn) {
+                btn.disabled = true;
+            });
+        }
+
+        function markStatus(status, label, qualityRating, srsResult) {
             if (chosen) {
                 return;
             }
             chosen = true;
-            reviewBtn.disabled = true;
-            masteredBtn.disabled = true;
+            disableAllActionButtons();
             statusFeedback.hidden = false;
             statusFeedback.textContent = 'Marcada como: ' + label;
 
+            var flashcardResult = {
+                word: String(exercise.word || ''),
+                meaning: String(exercise.meaning || ''),
+                status: status
+            };
+            if (qualityRating) {
+                flashcardResult.quality = qualityRating;
+            }
+            if (srsResult) {
+                flashcardResult.srs = srsResult;
+            }
+
             onResult({
                 isCorrect: true,
-                flashcard: {
-                    word: String(exercise.word || ''),
-                    meaning: String(exercise.meaning || ''),
-                    status: status
-                }
+                flashcard: flashcardResult
             });
+        }
+
+        if (srsConfig) {
+            SRS_BUTTONS.forEach(function (btnDef) {
+                var preview = computeSm2Preview(
+                    btnDef.rating,
+                    srsConfig.easeFactor,
+                    srsConfig.intervalDays,
+                    srsConfig.repetitions
+                );
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = btnDef.className;
+                btn.setAttribute('data-srs-rating', btnDef.rating);
+                btn.textContent = btnDef.label + ' (' + formatIntervalHint(preview.interval_days) + ')';
+                btn.addEventListener('click', function () {
+                    markStatus(
+                        preview.status,
+                        btnDef.label + ' · próximo repaso en ' + formatIntervalHint(preview.interval_days),
+                        btnDef.rating,
+                        preview
+                    );
+                });
+                actionButtons.push(btn);
+                actions.appendChild(btn);
+            });
+        } else {
+            var reviewBtn = document.createElement('button');
+            reviewBtn.type = 'button';
+            reviewBtn.className = 'fp-btn fp-btn-secondary';
+            reviewBtn.textContent = 'Repasar luego';
+
+            var masteredBtn = document.createElement('button');
+            masteredBtn.type = 'button';
+            masteredBtn.className = 'fp-btn fp-btn-primary';
+            masteredBtn.textContent = 'Dominada';
+
+            reviewBtn.addEventListener('click', function () {
+                markStatus('review_later', 'Repasar luego');
+            });
+
+            masteredBtn.addEventListener('click', function () {
+                markStatus('mastered', 'Dominada');
+            });
+
+            actionButtons.push(reviewBtn, masteredBtn);
+            actions.appendChild(reviewBtn);
+            actions.appendChild(masteredBtn);
         }
 
         card.addEventListener('click', function (event) {
@@ -127,14 +253,6 @@
                 event.preventDefault();
                 revealCard();
             }
-        });
-
-        reviewBtn.addEventListener('click', function () {
-            markStatus('review_later', 'Repasar luego');
-        });
-
-        masteredBtn.addEventListener('click', function () {
-            markStatus('mastered', 'Dominada');
         });
 
         wrapper.appendChild(badge);
@@ -159,9 +277,11 @@
         }
 
         var cards = Array.isArray(payload.cards) ? payload.cards : [];
+        var srsEnabled = Boolean(payload.srsEnabled);
         var syncBtn = document.querySelector('[data-fc-sync-btn]');
         var syncStatus = document.querySelector('[data-fc-sync-status]');
         var addForm = document.querySelector('[data-fc-add-form]');
+        var countDueEl = document.querySelector('[data-fc-count-due]');
         var countReviewEl = document.querySelector('[data-fc-count-review]');
         var countMasteredEl = document.querySelector('[data-fc-count-mastered]');
         var countTotalEl = document.querySelector('[data-fc-count-total]');
@@ -182,7 +302,11 @@
             syncBtn.textContent = 'Guardar cambios (' + count + ')';
         }
 
-        function updateCounters(counts) {
+        function updateCounters(counts, dueCount) {
+            if (countDueEl && (typeof dueCount === 'number' || (counts && typeof counts.due === 'number'))) {
+                var nextDue = typeof dueCount === 'number' ? dueCount : counts.due;
+                countDueEl.textContent = String(nextDue || 0);
+            }
             if (!counts) {
                 return;
             }
@@ -218,7 +342,7 @@
                     pendingQueue = {};
                 }
                 refreshSyncButton();
-                updateCounters(result.counts);
+                updateCounters(result.counts, result.due_count);
                 if (syncStatus) {
                     syncStatus.textContent = 'Se sincronizaron ' + (result.synced || items.length) + ' tarjeta(s) correctamente.';
                 }
@@ -271,26 +395,56 @@
             var current = cards[index];
             var progress = document.createElement('p');
             progress.className = 'fp-help-text';
-            progress.textContent = 'Tarjeta ' + (index + 1) + ' de ' + cards.length + ' · Nivel ' + (current.cefr_level || 'A1');
+            var progressText = 'Tarjeta ' + (index + 1) + ' de ' + cards.length + ' · Nivel ' + (current.cefr_level || 'A1');
+            if (srsEnabled) {
+                if (current.is_due !== false) {
+                    progressText += ' · Para repasar hoy';
+                } else if (current.next_review_at) {
+                    progressText += ' · Próximo repaso: ' + current.next_review_at;
+                }
+            }
+            progress.textContent = progressText;
             stage.appendChild(progress);
+
+            var exerciseConfig = {
+                word: current.word,
+                meaning: current.translation_hint || 'Sin traducción guardada',
+                example: ''
+            };
+
+            if (srsEnabled) {
+                var currentInterval = parseInt(current.interval_days, 10) || 0;
+                exerciseConfig.srs = {
+                    enabled: true,
+                    easeFactor: typeof current.ease_factor === 'number' ? current.ease_factor : 2.5,
+                    intervalDays: currentInterval,
+                    repetitions: currentInterval > 0 ? Math.max(1, parseInt(current.review_count, 10) || 1) : 0
+                };
+            }
 
             window.FluentPaceEngine.flashcard(
                 stage,
-                {
-                    word: current.word,
-                    meaning: current.translation_hint || 'Sin traducción guardada',
-                    example: ''
-                },
+                exerciseConfig,
                 function (result) {
                     if (result && result.flashcard) {
                         var key = String(current.word).toLowerCase();
-                        pendingQueue[key] = {
+                        var queued = {
                             word: current.word,
                             translation_hint: current.translation_hint || '',
                             cefr_level: current.cefr_level || 'A1',
                             status: result.flashcard.status
                         };
+                        if (srsEnabled && result.flashcard.quality) {
+                            queued.quality = result.flashcard.quality;
+                        }
+                        pendingQueue[key] = queued;
                         current.status = result.flashcard.status;
+                        current.review_count = (parseInt(current.review_count, 10) || 0) + 1;
+                        if (srsEnabled && result.flashcard.srs) {
+                            current.ease_factor = result.flashcard.srs.ease_factor;
+                            current.interval_days = result.flashcard.srs.interval_days;
+                            current.is_due = false;
+                        }
                         refreshSyncButton();
                     }
                     index += 1;
@@ -323,6 +477,13 @@
                 }
 
                 await flushSync([newItem]);
+                if (srsEnabled) {
+                    newItem.ease_factor = 2.5;
+                    newItem.interval_days = 0;
+                    newItem.next_review_at = null;
+                    newItem.is_due = true;
+                    newItem.review_count = 1;
+                }
                 cards.unshift(newItem);
                 index = 0;
                 renderDeckCard();

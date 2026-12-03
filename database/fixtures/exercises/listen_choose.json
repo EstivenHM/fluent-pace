@@ -1,0 +1,11 @@
+{
+  "type": "listen_choose",
+  "phrase": "Could you tell me where the train station is?",
+  "options": [
+    "¿Podrías decirme dónde está la estación de tren?",
+    "¿A qué hora sale el último tren?",
+    "¿Cuánto cuesta el boleto de tren?"
+  ],
+  "answer": 0,
+  "explanation": "\"Where the train station is\" pregunta por la ubicación de la estación de tren."
+}

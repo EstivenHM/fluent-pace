@@ -96,8 +96,15 @@ $statLabels = is_array($statusLabels ?? null) ? $statusLabels : [];
                                 <td>
                                     <span class="fp-badge"><?= View::e($catLabels[$row['category']] ?? $row['category']) ?></span>
                                     <div style="margin-top: 0.35rem; font-weight: 600;"><?= View::e($row['subject']) ?></div>
-                                    <?php if (!empty($row['lesson_reference'])): ?>
-                                        <span class="fp-help-text" style="margin: 0;">Ref: <?= View::e($row['lesson_reference']) ?></span>
+                                    <?php if (!empty($row['lesson_reference']) || !empty($row['exercise_key'])): ?>
+                                        <div style="margin-top: 0.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;">
+                                            <?php if (!empty($row['lesson_reference'])): ?>
+                                                <span class="fp-help-text" style="margin: 0;">Ref: <?= View::e($row['lesson_reference']) ?></span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($row['exercise_key'])): ?>
+                                                <span class="fp-badge" title="Clave de ejercicio">Ej: <?= View::e($row['exercise_key']) ?></span>
+                                            <?php endif; ?>
+                                        </div>
                                     <?php endif; ?>
                                 </td>
                                 <td style="max-width: 340px; white-space: pre-wrap;"><?= View::e($row['message']) ?></td>

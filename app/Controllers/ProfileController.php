@@ -9,6 +9,7 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
 use App\Services\ProfileService;
+use App\Services\Widgets\WidgetRegistry;
 
 final class ProfileController
 {
@@ -32,11 +33,16 @@ final class ProfileController
             return;
         }
 
+        $widgets = WidgetRegistry::collect('profile', $userId);
+        $widgetCss = WidgetRegistry::collectCss('profile');
+
         View::render('profile/index', [
             'pageTitle' => 'Mi perfil',
             'user' => $profileData['user'],
             'stats' => $profileData['stats'],
             'levels' => ProfileService::ALLOWED_LEVELS,
+            'widgets' => $widgets,
+            'extraCss' => $widgetCss,
         ]);
     }
 

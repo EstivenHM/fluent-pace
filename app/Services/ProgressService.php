@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Repositories\LessonRepository;
 use App\Repositories\ProgressRepository;
+use App\Services\Completion\CompletionHandlerRegistry;
 
 final class ProgressService
 {
@@ -83,14 +84,16 @@ final class ProgressService
 
     /**
      * @param array<int, mixed> $flashcards
-     * @return array{ok: bool, status?: int, error?: string, score?: int, is_completed?: bool, progress?: array<string, mixed>, streak?: array<string, mixed>, flashcards_synced?: int, next_lesson_slug?: ?string}
+     * @param array<string, mixed> $extras
+     * @return array{ok: bool, status?: int, error?: string, score?: int, is_completed?: bool, progress?: array<string, mixed>, streak?: array<string, mixed>, flashcards_synced?: int, next_lesson_slug?: ?string, extras?: array<string, array<string, mixed>>}
      */
     public function completeLesson(
         int $userId,
         int $lessonId,
         int $correctCount,
         int $totalCount,
-        array $flashcards = []
+        array $flashcards = [],
+        array $extras = []
     ): array {
         $lesson = $this->lessons->findPublishedById($lessonId);
         if ($lesson === null) {
@@ -133,6 +136,24 @@ final class ProgressService
             $lessonId
         );
 
+        $handlerContext = [
+            'correct_count' => $safeCorrect,
+            'total_count' => $safeTotal,
+            'score' => $score,
+            'is_completed' => $isCompleted,
+            'streak' => $streak,
+            'flashcards_synced' => $flashcardsSynced,
+            'mode' => 'lesson',
+        ];
+
+        $handlerResults = CompletionHandlerRegistry::runAll(
+            $userId,
+            $lessonId,
+            $extras,
+            $lesson,
+            $handlerContext
+        );
+
         return [
             'ok' => true,
             'score' => $score,
@@ -145,6 +166,7 @@ final class ProgressService
             'streak' => $streak,
             'flashcards_synced' => $flashcardsSynced,
             'next_lesson_slug' => $nextSlug,
+            'extras' => $handlerResults,
         ];
     }
 }

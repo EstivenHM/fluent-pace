@@ -11,8 +11,8 @@ Options -Indexes
     # RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
     # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-    # Block direct HTTP access to internal PHP layers, views, SQL, config, and docs
-    RewriteRule ^(app|config|database|views)(/|$) - [F,L,NC]
+    # Block direct HTTP access to internal PHP layers, views, SQL, config, CLI scripts, routes, and docs
+    RewriteRule ^(app|bin|cloudflare-worker|config|database|docs|routes|views)(/|$) - [F,L,NC]
     RewriteRule ^(\.git|\.gitignore|AI_CONTEXT\.md|README\.md|LICENSE|gemini-code-.*\.md)$ - [F,L,NC]
     RewriteRule \.(sql|md|log|ini|env|example\.php)$ - [F,L,NC]
 

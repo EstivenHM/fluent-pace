@@ -94,6 +94,27 @@ if ($recommendedLesson === null && isset($levels[$currentLevel]['lessons'][0])) 
         <?php endif; ?>
     </section>
 
+    <?php
+    $widgets = is_array($widgets ?? null) ? $widgets : [];
+    $dashboardWidgetsDir = defined('ROOT_PATH')
+        ? ROOT_PATH . '/views/partials/widgets/dashboard'
+        : dirname(__DIR__) . '/partials/widgets/dashboard';
+    $dashboardWidgetFiles = is_dir($dashboardWidgetsDir) ? glob($dashboardWidgetsDir . '/*.php') : false;
+    if (is_array($dashboardWidgetFiles) && $dashboardWidgetFiles !== []) {
+        sort($dashboardWidgetFiles);
+        foreach ($dashboardWidgetFiles as $widgetFile) {
+            ob_start();
+            try {
+                require $widgetFile;
+                echo ob_get_clean();
+            } catch (\Throwable $e) {
+                ob_end_clean();
+                error_log('[Fluent Pace][WidgetView:' . basename($widgetFile) . '] ' . $e->getMessage());
+            }
+        }
+    }
+    ?>
+
     <?php if ($totalLessons === 0): ?>
         <section class="fp-card">
             <h2 class="fp-section-title">Aún no hay lecciones publicadas</h2>

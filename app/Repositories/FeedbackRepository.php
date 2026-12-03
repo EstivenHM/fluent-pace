@@ -14,11 +14,12 @@ final class FeedbackRepository
         string $category,
         string $subject,
         string $message,
-        ?string $lessonReference
+        ?string $lessonReference,
+        ?string $exerciseKey = null
     ): int {
         $stmt = Database::connection()->prepare(
-            'INSERT INTO feedback_messages (user_id, category, subject, message, lesson_reference, status)
-             VALUES (:user_id, :category, :subject, :message, :lesson_reference, :status)'
+            'INSERT INTO feedback_messages (user_id, category, subject, message, lesson_reference, exercise_key, status)
+             VALUES (:user_id, :category, :subject, :message, :lesson_reference, :exercise_key, :status)'
         );
         $stmt->execute([
             'user_id' => $userId,
@@ -26,6 +27,7 @@ final class FeedbackRepository
             'subject' => $subject,
             'message' => $message,
             'lesson_reference' => $lessonReference,
+            'exercise_key' => $exerciseKey,
             'status' => 'pending',
         ]);
 
@@ -38,7 +40,7 @@ final class FeedbackRepository
     public function findByUser(int $userId, int $limit = 10): array
     {
         $stmt = Database::connection()->prepare(
-            'SELECT id, category, subject, message, lesson_reference, status, created_at, resolved_at
+            'SELECT id, category, subject, message, lesson_reference, exercise_key, status, created_at, resolved_at
              FROM feedback_messages
              WHERE user_id = :user_id
              ORDER BY created_at DESC, id DESC
@@ -63,6 +65,7 @@ final class FeedbackRepository
                     f.subject,
                     f.message,
                     f.lesson_reference,
+                    f.exercise_key,
                     f.status,
                     f.created_at,
                     f.resolved_at,

@@ -1,0 +1,7 @@
+{
+  "type": "multiple_choice",
+  "prompt": "Elige la petición más cortés: ___ you pass me the salt?",
+  "options": ["Could", "Must", "Shouldn't"],
+  "answer": 0,
+  "explanation": "Could se usa para hacer peticiones amables en inglés."
+}

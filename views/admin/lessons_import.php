@@ -7,13 +7,24 @@ use App\Core\View;
 
 $oldValues = is_array($old ?? null) ? $old : [];
 $availableLevels = is_array($levels ?? null) ? $levels : ['A1', 'A2', 'B1', 'B2'];
+$availableKinds = is_array($allowedKinds ?? null) ? $allowedKinds : [
+    'lesson' => ['label' => 'Lección', 'description' => 'Lección estándar del catálogo por nivel CEFR.'],
+];
+$availableTemplates = is_array($templates ?? null) ? $templates : [];
 $selectedLevel = (string) ($oldValues['cefr_level'] ?? 'A1');
+$selectedKind = (string) ($oldValues['lesson_kind'] ?? 'lesson');
+if (!array_key_exists($selectedKind, $availableKinds)) {
+    $selectedKind = 'lesson';
+}
 $isPublishedChecked = !array_key_exists('is_published', $oldValues) || !empty($oldValues['is_published']);
 $levelContextMap = is_array($levelContext ?? null) ? $levelContext : [];
 $levelContextJson = json_encode(
     $levelContextMap,
     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 );
+$registryJsonOutput = is_string($exerciseRegistryJson ?? null) && $exerciseRegistryJson !== ''
+    ? $exerciseRegistryJson
+    : '{}';
 ?>
 <div class="fp-stack" data-admin-importer data-cache-check-url="<?= View::e(View::url('/admin/lessons/cache-check')) ?>">
     <section class="fp-card fp-profile-header">
@@ -86,6 +97,32 @@ $levelContextJson = json_encode(
 
         <div class="fp-grid fp-grid-2" style="align-items: end;">
             <div class="fp-form-group" style="margin-bottom: 0;">
+                <label class="fp-label" for="ai-kind">Tipo de contenido</label>
+                <select class="fp-select" id="ai-kind" data-ai-kind>
+                    <?php foreach ($availableKinds as $kindKey => $kindMeta): ?>
+                        <option value="<?= View::e((string) $kindKey) ?>" <?= $selectedKind === $kindKey ? 'selected' : '' ?>>
+                            <?= View::e((string) ($kindMeta['label'] ?? $kindKey)) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="fp-help-text" data-ai-kind-hint><?= View::e((string) ($availableKinds[$selectedKind]['description'] ?? '')) ?></span>
+            </div>
+
+            <div class="fp-form-group" style="margin-bottom: 0;">
+                <label class="fp-label" for="ai-template">Plantilla de ejercicios</label>
+                <select class="fp-select" id="ai-template" data-ai-template>
+                    <?php foreach ($availableTemplates as $tplKey => $tplObj): ?>
+                        <option value="<?= View::e((string) $tplKey) ?>">
+                            <?= View::e($tplObj->label()) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="fp-help-text" data-ai-template-hint></span>
+            </div>
+        </div>
+
+        <div class="fp-grid fp-grid-2" style="align-items: end;">
+            <div class="fp-form-group" style="margin-bottom: 0;">
                 <label class="fp-label" for="ai-level">Nivel CEFR</label>
                 <select class="fp-select" id="ai-level" data-ai-level>
                     <?php foreach ($availableLevels as $lvl): ?>
@@ -131,6 +168,30 @@ $levelContextJson = json_encode(
         <form method="post" action="<?= View::e(View::url('/admin/lessons/import')) ?>" class="fp-stack" data-import-form>
             <?= Csrf::field() ?>
             <input type="hidden" name="cache_topic" value="<?= View::e($oldValues['cache_topic'] ?? '') ?>" data-cache-topic-input>
+
+            <div class="fp-grid fp-grid-2">
+                <div class="fp-form-group" style="margin-bottom: 0;">
+                    <label class="fp-label" for="imp-kind">Tipo de contenido</label>
+                    <select class="fp-select" id="imp-kind" name="lesson_kind" data-import-kind>
+                        <?php foreach ($availableKinds as $kindKey => $kindMeta): ?>
+                            <option value="<?= View::e((string) $kindKey) ?>" <?= $selectedKind === $kindKey ? 'selected' : '' ?>>
+                                <?= View::e((string) ($kindMeta['label'] ?? $kindKey)) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="fp-form-group" style="margin-bottom: 0;">
+                    <label class="fp-label" for="imp-template">Plantilla de ejercicios</label>
+                    <select class="fp-select" id="imp-template" data-import-template>
+                        <?php foreach ($availableTemplates as $tplKey => $tplObj): ?>
+                            <option value="<?= View::e((string) $tplKey) ?>">
+                                <?= View::e($tplObj->label()) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
 
             <div class="fp-grid fp-grid-3">
                 <div class="fp-form-group" style="margin-bottom: 0;">
@@ -214,7 +275,7 @@ $levelContextJson = json_encode(
 
             <div class="fp-form-group" style="margin-bottom: 0;">
                 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem;">
-                    <label class="fp-label" for="imp-json" style="margin: 0;">Contenido JSON (<code>theory</code> + exactamente 10 <code>exercises</code>)</label>
+                    <label class="fp-label" for="imp-json" style="margin: 0;" data-json-count-label>Contenido JSON (<code>theory</code> + exactamente 10 <code>exercises</code>)</label>
                     <div class="fp-actions" style="gap: 0.45rem;">
                         <button type="button" class="fp-btn fp-btn-secondary fp-btn-sm" data-load-sample>Cargar plantilla (10)</button>
                         <button type="button" class="fp-btn fp-btn-secondary fp-btn-sm" data-preview-json>Validar y previsualizar</button>
@@ -239,3 +300,4 @@ $levelContextJson = json_encode(
 </div>
 
 <script type="application/json" id="fp-admin-level-context"><?= $levelContextJson ?: '{}' ?></script>
+<script type="application/json" id="fp-admin-exercise-registry"><?= $registryJsonOutput ?></script>

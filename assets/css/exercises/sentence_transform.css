@@ -1,0 +1,98 @@
+.fp-transform-source {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.9rem 1rem;
+    border-radius: var(--fp-radius);
+    border: 1px solid var(--fp-border);
+    border-left: 4px solid var(--fp-primary);
+    background-color: var(--fp-surface-muted);
+}
+
+.fp-transform-source-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--fp-text-muted);
+}
+
+.fp-transform-source-text {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--fp-text);
+}
+
+.fp-transform-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.fp-transform-input-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--fp-text-muted);
+}
+
+.fp-transform-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0.65rem 0.85rem;
+    border: 2px solid var(--fp-border);
+    border-radius: var(--fp-radius);
+    background-color: var(--fp-surface);
+    color: var(--fp-text);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.fp-transform-input:focus {
+    outline: none;
+    border-color: var(--fp-primary);
+}
+
+.fp-transform-input.is-correct {
+    border-color: var(--fp-success);
+    background-color: var(--fp-success-soft);
+}
+
+.fp-transform-input.is-wrong {
+    border-color: var(--fp-danger);
+    background-color: var(--fp-danger-soft);
+}
+
+.fp-transform-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.fp-transform-btn {
+    min-height: 44px;
+}
+
+.fp-transform-hint {
+    margin: 0;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--fp-radius);
+    background-color: var(--fp-surface-muted);
+    border: 1px dashed var(--fp-border);
+    color: var(--fp-text-muted);
+    font-size: 0.92rem;
+}
+
+/* Dark Mode Overrides */
+:root[data-theme="dark"] .fp-transform-input.is-correct {
+    border-color: rgba(34, 197, 94, 0.55);
+    color: #bbf7d0;
+}
+
+:root[data-theme="dark"] .fp-transform-input.is-wrong {
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fecaca;
+}

@@ -1,0 +1,37 @@
+{
+  "type": "reading_comprehension",
+  "title": "A Busy Morning at the Market",
+  "passage": "Every Saturday morning, Elena walks to the local farmers' market near the main square. She usually arrives at eight o'clock before it gets crowded. First, she buys fresh tomatoes, apples, and warm bread from the same baker she has known for years. After shopping, she sits at a small corner café, drinks a cup of coffee, and reads her book for thirty minutes before heading home.",
+  "questions": [
+    {
+      "prompt": "Why does Elena arrive at the market at eight o'clock?",
+      "options": [
+        "Because the market closes at nine",
+        "To arrive before it becomes crowded",
+        "Because she works at the bakery"
+      ],
+      "answer": 1,
+      "explanation": "El texto indica que llega a las ocho 'before it gets crowded' (antes de que se llene de gente)."
+    },
+    {
+      "prompt": "What does Elena do after she finishes shopping?",
+      "options": [
+        "She goes straight home to cook",
+        "She meets her friends in the square",
+        "She has coffee and reads at a corner café"
+      ],
+      "answer": 2,
+      "explanation": "Después de comprar ('After shopping'), se sienta en un café de la esquina a tomar café y leer su libro."
+    },
+    {
+      "prompt": "How long does Elena stay at the café?",
+      "options": [
+        "Thirty minutes",
+        "One hour",
+        "Two hours"
+      ],
+      "answer": 0,
+      "explanation": "El pasaje menciona explícitamente 'reads her book for thirty minutes' (lee su libro durante treinta minutos)."
+    }
+  ]
+}

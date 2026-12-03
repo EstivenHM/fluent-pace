@@ -63,6 +63,9 @@
             return;
         }
 
+        var mode = typeof payload.mode === 'string' && payload.mode !== '' ? payload.mode : 'lesson';
+        var completeUrl = typeof payload.completeUrl === 'string' ? payload.completeUrl : '';
+
         var theorySection = document.querySelector('[data-lesson-theory]');
         var practiceSection = document.querySelector('[data-lesson-practice]');
         var summarySection = document.querySelector('[data-lesson-summary]');
@@ -83,6 +86,24 @@
             flashcards: []
         };
 
+        function emitHook(eventName, data) {
+            if (window.FluentPaceEngine && window.FluentPaceEngine.hooks && typeof window.FluentPaceEngine.hooks.emit === 'function') {
+                window.FluentPaceEngine.hooks.emit(eventName, data);
+            }
+        }
+
+        function collectExtras() {
+            if (window.FluentPaceEngine && window.FluentPaceEngine.completionExtras && typeof window.FluentPaceEngine.completionExtras.collect === 'function') {
+                return window.FluentPaceEngine.completionExtras.collect({
+                    payload: payload,
+                    mode: mode,
+                    correctCount: state.correctCount,
+                    totalCount: exercises.length
+                });
+            }
+            return {};
+        }
+
         function cleanupActiveMedia() {
             if (typeof window.FluentPaceEngine.cleanupSpeech === 'function') {
                 window.FluentPaceEngine.cleanupSpeech();
@@ -93,9 +114,15 @@
             if (sectionName !== 'practice') {
                 cleanupActiveMedia();
             }
-            theorySection.hidden = sectionName !== 'theory';
-            practiceSection.hidden = sectionName !== 'practice';
-            summarySection.hidden = sectionName !== 'summary';
+            if (theorySection) {
+                theorySection.hidden = sectionName !== 'theory';
+            }
+            if (practiceSection) {
+                practiceSection.hidden = sectionName !== 'practice';
+            }
+            if (summarySection) {
+                summarySection.hidden = sectionName !== 'summary';
+            }
 
             var order = { theory: 0, practice: 1, summary: 2 };
             var activeIdx = order[sectionName] !== undefined ? order[sectionName] : 0;
@@ -110,24 +137,49 @@
         function updateProgressBar() {
             var current = state.index + 1;
             var percent = Math.round((state.index / exercises.length) * 100);
-            progressLabel.textContent = 'Ejercicio ' + current + ' de ' + exercises.length;
-            progressBar.style.width = percent + '%';
+            if (progressLabel) {
+                progressLabel.textContent = 'Ejercicio ' + current + ' de ' + exercises.length;
+            }
+            if (progressBar) {
+                progressBar.style.width = percent + '%';
+            }
         }
 
         async function saveCompletion() {
-            retrySaveBtn.hidden = true;
-            summaryStatus.textContent = 'Guardando tu progreso...';
+            if (retrySaveBtn) {
+                retrySaveBtn.hidden = true;
+            }
+            if (summaryStatus) {
+                summaryStatus.textContent = 'Guardando tu progreso...';
+            }
+
+            var scorePercent = Math.round((state.correctCount / exercises.length) * 100);
+
+            if (!completeUrl) {
+                emitHook('lessonFinished', {
+                    score: scorePercent,
+                    correctCount: state.correctCount,
+                    totalCount: exercises.length,
+                    response: null,
+                    payload: payload
+                });
+                return;
+            }
 
             try {
-                var result = await window.FluentPace.apiPost(payload.completeUrl, {
+                var extras = collectExtras();
+                var result = await window.FluentPace.apiPost(completeUrl, {
                     correct_count: state.correctCount,
                     total_count: exercises.length,
-                    flashcards: state.flashcards
+                    flashcards: state.flashcards,
+                    extras: extras
                 });
 
-                summaryBadge.textContent = result.is_completed
-                    ? '¡Lección completada!'
-                    : 'Práctica registrada';
+                if (summaryBadge) {
+                    summaryBadge.textContent = result.is_completed
+                        ? '¡Lección completada!'
+                        : 'Práctica registrada';
+                }
 
                 var details = result.is_completed
                     ? 'Tu progreso ha sido guardado correctamente.'
@@ -145,17 +197,35 @@
                     details += ' Tarjetas guardadas: ' + result.flashcards_synced + '.';
                 }
 
-                summaryStatus.textContent = details;
+                if (summaryStatus) {
+                    summaryStatus.textContent = details;
+                }
+
+                emitHook('lessonFinished', {
+                    score: scorePercent,
+                    correctCount: state.correctCount,
+                    totalCount: exercises.length,
+                    response: result,
+                    payload: payload
+                });
             } catch (err) {
-                summaryStatus.textContent = err.message || 'No se pudo guardar el progreso en el servidor.';
-                retrySaveBtn.hidden = false;
+                if (summaryStatus) {
+                    summaryStatus.textContent = err.message || 'No se pudo guardar el progreso en el servidor.';
+                }
+                if (retrySaveBtn) {
+                    retrySaveBtn.hidden = false;
+                }
             }
         }
 
         function finishLesson() {
-            progressBar.style.width = '100%';
+            if (progressBar) {
+                progressBar.style.width = '100%';
+            }
             var scorePercent = Math.round((state.correctCount / exercises.length) * 100);
-            summaryScore.textContent = scorePercent + '%';
+            if (summaryScore) {
+                summaryScore.textContent = scorePercent + '%';
+            }
             showSection('summary');
             saveCompletion();
         }
@@ -169,6 +239,9 @@
             }
 
             updateProgressBar();
+            if (!stage) {
+                return;
+            }
             stage.textContent = '';
 
             var exercise = exercises[state.index] || {};
@@ -203,6 +276,16 @@
                     state.flashcards.push(result.flashcard);
                 }
 
+                emitHook('exerciseResult', {
+                    index: state.index,
+                    key: exercise._key || '',
+                    type: exercise.type || '',
+                    isCorrect: !!(result && result.isCorrect),
+                    detail: result && result.detail ? result.detail : null,
+                    exercise: exercise,
+                    payload: payload
+                });
+
                 nextWrap.hidden = false;
                 nextBtn.focus();
             }
@@ -222,6 +305,15 @@
             }
 
             stage.appendChild(nextWrap);
+
+            emitHook('exerciseRendered', {
+                index: state.index,
+                key: exercise._key || '',
+                type: exercise.type || '',
+                exercise: exercise,
+                container: stage,
+                payload: payload
+            });
         }
 
         function startPractice(resetProgress) {
@@ -229,6 +321,11 @@
                 state.index = 0;
                 state.correctCount = 0;
                 state.flashcards = [];
+                emitHook('lessonStarted', {
+                    mode: mode,
+                    totalCount: exercises.length,
+                    payload: payload
+                });
             }
             showSection('practice');
             renderCurrentExercise();
@@ -254,6 +351,10 @@
 
         if (retrySaveBtn) {
             retrySaveBtn.addEventListener('click', saveCompletion);
+        }
+
+        if (mode !== 'lesson' && !theorySection) {
+            startPractice(true);
         }
     }
 

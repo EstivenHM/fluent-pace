@@ -5,10 +5,34 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Repositories\LessonRepository;
+use App\Services\Exercises\ExerciseTypeRegistry;
+use App\Services\Lessons\LessonTemplateRegistry;
 
 final class LessonService
 {
     public const ALLOWED_LEVELS = ['A1', 'A2', 'B1', 'B2'];
+
+    public const ALLOWED_KINDS = ['lesson', 'checkpoint', 'placement', 'story'];
+
+    /** @var array<string, array{label: string, description: string}> */
+    public const KIND_META = [
+        'lesson' => [
+            'label' => 'Lección',
+            'description' => 'Lección estándar del catálogo por nivel CEFR.',
+        ],
+        'checkpoint' => [
+            'label' => 'Examen de bloque',
+            'description' => 'Evaluación de cierre para un nivel CEFR.',
+        ],
+        'placement' => [
+            'label' => 'Prueba de nivel',
+            'description' => 'Evaluación inicial para asignar nivel CEFR.',
+        ],
+        'story' => [
+            'label' => 'Historia graduada',
+            'description' => 'Lectura graduada con comprensión y vocabulario.',
+        ],
+    ];
 
     public const REQUIRED_EXERCISES_COUNT = 10;
 
@@ -45,10 +69,17 @@ final class LessonService
     ];
 
     private LessonRepository $lessons;
+    private ExerciseTypeRegistry $exerciseTypes;
+    private LessonTemplateRegistry $templates;
 
-    public function __construct(?LessonRepository $lessons = null)
-    {
+    public function __construct(
+        ?LessonRepository $lessons = null,
+        ?ExerciseTypeRegistry $exerciseTypes = null,
+        ?LessonTemplateRegistry $templates = null
+    ) {
         $this->lessons = $lessons ?? new LessonRepository();
+        $this->exerciseTypes = $exerciseTypes ?? ExerciseTypeRegistry::default();
+        $this->templates = $templates ?? LessonTemplateRegistry::default();
     }
 
     /**
@@ -182,6 +213,20 @@ final class LessonService
         ];
     }
 
+    /**
+     * Computes a stable 16-character key for an exercise item (ignoring any existing _key).
+     *
+     * @param array<string, mixed> $exercise
+     */
+    public static function computeExerciseKey(array $exercise): string
+    {
+        $copy = $exercise;
+        unset($copy['_key']);
+        $encoded = json_encode($copy, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return substr(sha1(is_string($encoded) ? $encoded : ''), 0, 16);
+    }
+
     public function getLessonBySlug(string $slug): ?array
     {
         $cleanSlug = trim($slug);
@@ -207,7 +252,17 @@ final class LessonService
             'vocabulary' => is_array($rawTheory['vocabulary'] ?? null) ? array_values($rawTheory['vocabulary']) : [],
         ];
 
-        $exercises = is_array($decoded['exercises'] ?? null) ? array_values($decoded['exercises']) : [];
+        $rawExercises = is_array($decoded['exercises'] ?? null) ? array_values($decoded['exercises']) : [];
+        $exercises = [];
+        foreach ($rawExercises as $ex) {
+            if (is_array($ex)) {
+                $ex['_key'] = self::computeExerciseKey($ex);
+            }
+            $exercises[] = $ex;
+        }
+
+        $meta = is_array($decoded['meta'] ?? null) ? $decoded['meta'] : [];
+
         $nextSlug = $this->lessons->findNextLessonSlug(
             (string) $row['cefr_level'],
             (int) $row['sort_order'],
@@ -218,9 +273,11 @@ final class LessonService
             'id' => (int) $row['id'],
             'slug' => (string) $row['slug'],
             'cefr_level' => (string) $row['cefr_level'],
+            'lesson_kind' => (string) ($row['lesson_kind'] ?? 'lesson'),
             'title' => (string) $row['title'],
             'summary' => (string) $row['summary'],
             'sort_order' => (int) $row['sort_order'],
+            'meta' => $meta,
             'theory' => $theory,
             'exercises' => $exercises,
             'next_lesson_slug' => $nextSlug,
@@ -230,8 +287,31 @@ final class LessonService
     /**
      * @return array{ok: bool, error?: string}
      */
-    public function validateLessonContent(array $content): array
+    public function validateLessonContent(array $content, string $kind = 'lesson'): array
     {
+        $cleanKind = strtolower(trim($kind));
+        if (!in_array($cleanKind, self::ALLOWED_KINDS, true)) {
+            return ['ok' => false, 'error' => 'Tipo de contenido inválido: ' . $kind];
+        }
+
+        $meta = is_array($content['meta'] ?? null) ? $content['meta'] : [];
+        $templateKey = isset($meta['template']) && is_string($meta['template']) && trim($meta['template']) !== ''
+            ? trim($meta['template'])
+            : 'classic';
+
+        $template = $this->templates->get($templateKey);
+        if ($template === null || !$template->isEnabled()) {
+            return ['ok' => false, 'error' => 'Plantilla de lección no válida o deshabilitada: ' . $templateKey];
+        }
+
+        if (!in_array($cleanKind, $template->allowedKinds(), true)) {
+            $kindLabel = self::KIND_META[$cleanKind]['label'] ?? $cleanKind;
+            return [
+                'ok' => false,
+                'error' => 'La plantilla "' . $template->label() . '" no es compatible con el tipo de contenido "' . $kindLabel . '".',
+            ];
+        }
+
         $theory = $content['theory'] ?? null;
         if (!is_array($theory)) {
             return ['ok' => false, 'error' => 'El JSON debe incluir el bloque "theory".'];
@@ -252,13 +332,15 @@ final class LessonService
             return ['ok' => false, 'error' => 'El JSON debe incluir ejercicios en "exercises".'];
         }
 
-        if (count($exercises) !== self::REQUIRED_EXERCISES_COUNT) {
+        $requiredCount = $template->exerciseCount();
+        if (count($exercises) !== $requiredCount) {
             return [
                 'ok' => false,
-                'error' => 'Las nuevas lecciones deben incluir exactamente ' . self::REQUIRED_EXERCISES_COUNT . ' ejercicios (se recibieron ' . count($exercises) . ').',
+                'error' => 'Las nuevas lecciones con esta plantilla deben incluir exactamente ' . $requiredCount . ' ejercicios (se recibieron ' . count($exercises) . ').',
             ];
         }
 
+        $typeCounts = [];
         foreach ($exercises as $index => $exercise) {
             $position = $index + 1;
             if (!is_array($exercise)) {
@@ -266,7 +348,8 @@ final class LessonService
             }
 
             $type = (string) ($exercise['type'] ?? '');
-            if (!in_array($type, self::ALLOWED_EXERCISE_TYPES, true)) {
+            $exerciseType = $this->exerciseTypes->get($type);
+            if ($exerciseType === null || !$exerciseType->isEnabled()) {
                 return ['ok' => false, 'error' => 'Tipo de ejercicio no válido en #' . $position . ': ' . $type];
             }
 
@@ -274,80 +357,92 @@ final class LessonService
             if (!$itemValidation['ok']) {
                 return $itemValidation;
             }
+
+            $typeCounts[$type] = ($typeCounts[$type] ?? 0) + 1;
+        }
+
+        $typeMix = $template->typeMix();
+        $wildcardRange = isset($typeMix['*']) && is_array($typeMix['*']) ? $typeMix['*'] : null;
+
+        foreach ($typeCounts as $typeKey => $count) {
+            if (isset($typeMix[$typeKey]) && is_array($typeMix[$typeKey])) {
+                $max = (int) ($typeMix[$typeKey][1] ?? $requiredCount);
+                if ($count > $max) {
+                    return [
+                        'ok' => false,
+                        'error' => 'Demasiados ejercicios de tipo "' . $typeKey . '" (' . $count . ', máximo ' . $max . ' para esta plantilla).',
+                    ];
+                }
+            } elseif ($wildcardRange !== null) {
+                $max = (int) ($wildcardRange[1] ?? $requiredCount);
+                if ($count > $max) {
+                    return [
+                        'ok' => false,
+                        'error' => 'Demasiados ejercicios de tipo "' . $typeKey . '" (' . $count . ', máximo ' . $max . ' para esta plantilla).',
+                    ];
+                }
+            } else {
+                return [
+                    'ok' => false,
+                    'error' => 'El tipo de ejercicio "' . $typeKey . '" no está permitido en la plantilla "' . $template->label() . '".',
+                ];
+            }
+        }
+
+        foreach ($typeMix as $typeKey => $range) {
+            if ($typeKey === '*' || !is_array($range)) {
+                continue;
+            }
+            $min = (int) ($range[0] ?? 0);
+            $actual = $typeCounts[$typeKey] ?? 0;
+            if ($actual < $min) {
+                return [
+                    'ok' => false,
+                    'error' => 'Se requieren al menos ' . $min . ' ejercicio(s) de tipo "' . $typeKey . '" para esta plantilla (se recibieron ' . $actual . ').',
+                ];
+            }
+        }
+
+        $minDistinct = $template->minDistinctTypes();
+        if (count($typeCounts) < $minDistinct) {
+            return [
+                'ok' => false,
+                'error' => 'La plantilla "' . $template->label() . '" requiere al menos ' . $minDistinct . ' tipos de ejercicio distintos (se recibieron ' . count($typeCounts) . ').',
+            ];
         }
 
         return ['ok' => true];
     }
 
     /**
-     * @return array{ok: bool, error?: string}
+     * @return array{ok: bool, error?: ?string}
      */
     private function validateExerciseByType(string $type, array $exercise, int $position): array
     {
-        switch ($type) {
-            case 'multiple_choice':
-                $options = $exercise['options'] ?? null;
-                $answer = $exercise['answer'] ?? null;
-                if (
-                    empty($exercise['prompt'])
-                    || !is_array($options)
-                    || count($options) < 2
-                    || !is_int($answer)
-                    || !array_key_exists($answer, $options)
-                    || empty($exercise['explanation'])
-                ) {
-                    return ['ok' => false, 'error' => 'Ejercicio multiple_choice #' . $position . ' incompleto.'];
-                }
-                return ['ok' => true];
-
-            case 'fill_blanks':
-                if (
-                    empty($exercise['sentence'])
-                    || !is_array($exercise['accepted_answers'] ?? null)
-                    || $exercise['accepted_answers'] === []
-                ) {
-                    return ['ok' => false, 'error' => 'Ejercicio fill_blanks #' . $position . ' incompleto.'];
-                }
-                return ['ok' => true];
-
-            case 'sentence_builder':
-                if (
-                    empty($exercise['translation'])
-                    || !is_array($exercise['tokens'] ?? null)
-                    || count($exercise['tokens']) < 2
-                ) {
-                    return ['ok' => false, 'error' => 'Ejercicio sentence_builder #' . $position . ' incompleto.'];
-                }
-                return ['ok' => true];
-
-            case 'flashcard':
-                if (empty($exercise['word']) || empty($exercise['meaning'])) {
-                    return ['ok' => false, 'error' => 'Ejercicio flashcard #' . $position . ' incompleto.'];
-                }
-                return ['ok' => true];
-
-            case 'listening_speaking':
-                if (empty($exercise['phrase'])) {
-                    return ['ok' => false, 'error' => 'Ejercicio listening_speaking #' . $position . ' requiere "phrase".'];
-                }
-                return ['ok' => true];
-
-            default:
-                return ['ok' => false, 'error' => 'Tipo de ejercicio desconocido en #' . $position . '.'];
+        $exerciseType = $this->exerciseTypes->get($type);
+        if ($exerciseType === null || !$exerciseType->isEnabled()) {
+            return ['ok' => false, 'error' => 'Tipo de ejercicio desconocido en #' . $position . '.'];
         }
+
+        return $exerciseType->validate($exercise, $position);
     }
 
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function getAdminLessons(?string $levelFilter = null): array
+    public function getAdminLessons(?string $levelFilter = null, ?string $kindFilter = null): array
     {
         $cleanLevel = $levelFilter !== null ? strtoupper(trim($levelFilter)) : null;
         $validLevel = ($cleanLevel !== null && in_array($cleanLevel, self::ALLOWED_LEVELS, true))
             ? $cleanLevel
             : null;
 
-        return $this->lessons->findAllForAdmin($validLevel);
+        $cleanKind = $kindFilter !== null ? strtolower(trim($kindFilter)) : null;
+        $validKind = ($cleanKind !== null && in_array($cleanKind, self::ALLOWED_KINDS, true))
+            ? $cleanKind
+            : null;
+
+        return $this->lessons->findAllForAdmin($validLevel, $validKind);
     }
 
     /**
@@ -399,6 +494,11 @@ final class LessonService
             return ['ok' => false, 'error' => 'Nivel CEFR inválido.'];
         }
 
+        $lessonKind = strtolower(trim((string) ($meta['lesson_kind'] ?? 'lesson')));
+        if (!in_array($lessonKind, self::ALLOWED_KINDS, true)) {
+            return ['ok' => false, 'error' => 'Tipo de contenido inválido.'];
+        }
+
         $title = trim((string) ($meta['title'] ?? ''));
         if (mb_strlen($title) < 3 || mb_strlen($title) > 150) {
             return ['ok' => false, 'error' => 'El título debe tener entre 3 y 150 caracteres.'];
@@ -428,7 +528,7 @@ final class LessonService
             ? $decoded['content']
             : $decoded;
 
-        $validation = $this->validateLessonContent($content);
+        $validation = $this->validateLessonContent($content, $lessonKind);
         if (!$validation['ok']) {
             return $validation;
         }
@@ -446,7 +546,8 @@ final class LessonService
             $sortOrder,
             $encodedContent,
             $isPublished,
-            $adminUserId > 0 ? $adminUserId : null
+            $adminUserId > 0 ? $adminUserId : null,
+            $lessonKind
         );
 
         $cleanTopic = $cacheTopic !== null ? trim($cacheTopic) : '';
@@ -455,11 +556,16 @@ final class LessonService
                 'title' => $title,
                 'summary' => $summary,
                 'slug' => $slug,
+                'lesson_kind' => $lessonKind,
                 'content' => $content,
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
             if (is_string($cachePayload)) {
-                $hash = $this->buildAiPromptHash($level, $cleanTopic);
+                $contentMeta = is_array($content['meta'] ?? null) ? $content['meta'] : [];
+                $templateKey = isset($contentMeta['template']) && is_string($contentMeta['template']) && trim($contentMeta['template']) !== ''
+                    ? trim($contentMeta['template'])
+                    : 'classic';
+                $hash = $this->buildAiPromptHash($level, $cleanTopic, $templateKey, $lessonKind);
                 $this->lessons->saveAiCache($hash, $level, mb_substr($cleanTopic, 0, 150), $cachePayload);
             }
         }
@@ -470,16 +576,28 @@ final class LessonService
     /**
      * @return array{ok: bool, cached: bool, data?: array<string, mixed>, error?: string}
      */
-    public function checkAiCache(string $cefrLevel, string $topic): array
-    {
+    public function checkAiCache(
+        string $cefrLevel,
+        string $topic,
+        string $templateKey = 'classic',
+        string $kind = 'lesson'
+    ): array {
         $level = strtoupper(trim($cefrLevel));
         $cleanTopic = trim($topic);
+        $cleanTemplate = trim($templateKey) !== '' ? trim($templateKey) : 'classic';
+        $cleanKind = strtolower(trim($kind));
+        if (!in_array($cleanKind, self::ALLOWED_KINDS, true)) {
+            $cleanKind = 'lesson';
+        }
 
         if (!in_array($level, self::ALLOWED_LEVELS, true) || $cleanTopic === '') {
             return ['ok' => false, 'cached' => false, 'error' => 'Nivel o tema inválido.'];
         }
 
-        $hash = $this->buildAiPromptHash($level, $cleanTopic);
+        $template = $this->templates->get($cleanTemplate);
+        $requiredCount = $template !== null ? $template->exerciseCount() : self::REQUIRED_EXERCISES_COUNT;
+
+        $hash = $this->buildAiPromptHash($level, $cleanTopic, $cleanTemplate, $cleanKind);
         $cached = $this->lessons->findAiCacheByHash($hash);
         if ($cached === null) {
             return ['ok' => true, 'cached' => false];
@@ -494,7 +612,7 @@ final class LessonService
             ? $decoded['content']
             : $decoded;
         $cachedExercises = is_array($cachedContent['exercises'] ?? null) ? $cachedContent['exercises'] : [];
-        if (count($cachedExercises) !== self::REQUIRED_EXERCISES_COUNT) {
+        if (count($cachedExercises) !== $requiredCount) {
             return ['ok' => true, 'cached' => false];
         }
 
@@ -515,11 +633,19 @@ final class LessonService
         return $lessonId > 0 && $this->lessons->deleteById($lessonId);
     }
 
-    private function buildAiPromptHash(string $level, string $topic): string
-    {
+    private function buildAiPromptHash(
+        string $level,
+        string $topic,
+        string $templateKey = 'classic',
+        string $kind = 'lesson'
+    ): string {
         $normalized = preg_replace('/\s+/', ' ', strtolower(trim($topic))) ?? strtolower(trim($topic));
 
-        return hash('sha256', $level . '|' . $normalized);
+        if ($templateKey === 'classic' && $kind === 'lesson') {
+            return hash('sha256', $level . '|' . $normalized);
+        }
+
+        return hash('sha256', $level . '|' . $kind . '|' . $templateKey . '|' . $normalized);
     }
 
     private function slugify(string $text): string

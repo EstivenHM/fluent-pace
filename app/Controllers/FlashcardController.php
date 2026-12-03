@@ -33,6 +33,7 @@ final class FlashcardController
             'pageTitle' => 'Mis Flashcards',
             'user' => $user,
             'deck' => $deck,
+            'srsEnabled' => (bool) ($deck['srs_enabled'] ?? false),
             'levels' => FlashcardService::ALLOWED_LEVELS,
             'extraCss' => ['css/exercises.css'],
             'extraJs' => ['js/engine/flashcards.js'],
